@@ -1,0 +1,58 @@
+import { render, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { MobileHome } from "@/components/library/mobile-home";
+import type { Entry, WatchlistItem } from "@/lib/types";
+
+const lists = vi.hoisted(() => ({ items: [] as unknown[] }));
+vi.mock("@/lib/watchlist-context", () => ({ useWatchlist: () => ({ items: lists.items }) }));
+
+const film = (id: number, extra = {}) => ({
+  id: `f${id}`, title: `Film ${id}`, media_type: "movie", poster: `/p${id}.jpg`, genres: ["Drama"], my_rating: 8, recommended: false, ...extra,
+}) as Entry;
+const films = (count: number) => Array.from({ length: count }, (_, i) => film(i));
+const postersIn = (element: Element) => [...element.querySelectorAll("img")].map((img) => img.getAttribute("src")?.split("/").pop());
+
+describe("phone homepage", () => {
+  beforeEach(() => { lists.items = [film(90), film(91)] as unknown as WatchlistItem[]; });
+
+  it("leads to every part of the app, with real counts", () => {
+    render(<MobileHome entries={[...films(40), film(41, { recommended: true })]} />);
+    expect(screen.getByText("titles").parentElement).toHaveTextContent("41 titles");
+    expect(screen.getByRole("link", { name: /Library/ })).toHaveAttribute("href", "/?view=library");
+    expect(screen.getByRole("link", { name: /Favourites/ })).toHaveTextContent("1");
+    expect(screen.getByRole("link", { name: /Watchlist/ })).toHaveTextContent("2");
+    expect(screen.getByRole("link", { name: /Discover/ })).toHaveAttribute("href", "/discover");
+    expect(screen.getByRole("link", { name: /Stats/ })).toHaveTextContent("Top genre: Drama 41");
+  });
+
+  it("shows each list's own posters on its tile", () => {
+    render(<MobileHome entries={[...films(40), film(41, { recommended: true })]} />);
+    expect(postersIn(screen.getByRole("link", { name: /Favourites/ }))).toEqual(["p41.jpg"]);
+    expect(postersIn(screen.getByRole("link", { name: /Watchlist/ })).sort()).toEqual(["p90.jpg", "p91.jpg"]);
+  });
+
+  it("fills the wall with different posters, each column doubled so it loops without a jump", () => {
+    render(<MobileHome entries={films(60)} />);
+    const columns = [...screen.getByTestId("poster-wall").children].map(postersIn);
+    expect(columns).toHaveLength(5);
+    for (const column of columns) expect(column.slice(0, column.length / 2)).toEqual(column.slice(column.length / 2));
+    const shown = columns.flatMap((column) => column.slice(0, column.length / 2));
+    expect(new Set(shown).size).toBe(30);
+  });
+
+  it("keeps the same wall while the page redraws", () => {
+    const entries = films(60);
+    const { rerender } = render(<MobileHome entries={entries} />);
+    const before = postersIn(screen.getByTestId("poster-wall"));
+    rerender(<MobileHome entries={entries} />);
+    expect(postersIn(screen.getByTestId("poster-wall"))).toEqual(before);
+  });
+
+  it("still works for an empty library", () => {
+    lists.items = [];
+    render(<MobileHome entries={[]} />);
+    expect(screen.queryByTestId("poster-wall")).toBeNull();
+    expect(screen.getByRole("link", { name: /Discover/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Stats/ })).not.toHaveTextContent("Top genre");
+  });
+});

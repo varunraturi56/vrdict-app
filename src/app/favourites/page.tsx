@@ -7,6 +7,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Star, Search, ChevronDown } from "lucide-react";
 import { MobileDropdown } from "@/components/ui/mobile-dropdown";
+import { MobilePosterGrid } from "@/components/ui/mobile-poster-grid";
 import { useEntries } from "@/lib/entries-context";
 import { posterUrl, genreMatchesFilter } from "@/lib/tmdb";
 import { EntryDetailModal } from "@/components/entry-detail-modal";
@@ -361,35 +362,6 @@ function FavouritesContent() {
   })();
 
   // ─── Mobile: poster grid ───
-  const mobilePosterGrid = (
-    <div className="poster-grid grid grid-cols-3 sm:grid-cols-4 gap-0.5">
-      {filteredEntries.map((entry, i) => (
-        <div
-          key={entry.id}
-          className="poster-card relative overflow-hidden bg-bg-deep cursor-pointer animate-slide-in"
-          style={{ animationDelay: `${Math.min(i * 30, 400)}ms`, border: "1px solid rgba(255,255,255,0.05)" }}
-          onClick={() => setSelectedEntry(entry)}
-        >
-          <div className="aspect-[2/3] relative">
-            {entry.poster ? (
-              <Image
-                src={posterUrl(entry.poster, "medium")}
-                alt={entry.title}
-                fill
-                sizes="(max-width: 640px) 33vw, 25vw"
-                className="object-cover rounded-[6px]"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center text-[#5c5954] text-[8px] font-display p-1 text-center bg-bg-card rounded-[6px]">
-                {entry.title}
-              </div>
-            )}
-          </div>
-          <div className="absolute top-0.5 left-0.5 text-[8px] drop-shadow-lg">⭐</div>
-        </div>
-      ))}
-    </div>
-  );
 
   return (
     <div className="px-4 pt-1 pb-0 flex flex-col flex-1 min-h-0 overflow-hidden lg:px-5 lg:pt-3 lg:pb-0 lg:overflow-hidden">
@@ -520,7 +492,9 @@ function FavouritesContent() {
 
         {/* Mobile grid */}
         {filteredEntries.length > 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pb-20">{mobilePosterGrid}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto pb-20">
+            <MobilePosterGrid items={filteredEntries} onSelect={setSelectedEntry} starred={() => true} />
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center flex-1">
             <Star size={36} className="text-[#5c5954]/20 mb-4" />

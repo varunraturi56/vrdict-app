@@ -5,6 +5,7 @@ import { showUrl } from "@/lib/show-url";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Bookmark, Search, ChevronDown, X, Plus, Star, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { MobileDropdown } from "@/components/ui/mobile-dropdown";
+import { MobilePosterGrid } from "@/components/ui/mobile-poster-grid";
 import { createClient } from "@/lib/supabase/client";
 import { useWatchlist } from "@/lib/watchlist-context";
 import { useEntries } from "@/lib/entries-context";
@@ -523,72 +524,6 @@ function WatchlistContent() {
     }
   })();
 
-  // ─── Mobile card list (scrollable, grid like desktop) ───
-  const mobileRgb = showRewatch ? "139,92,246" : (activeMediaType === "movie" ? pageGlows.movie.join(",") : pageGlows.tv.join(","));
-  const mobileCardList = (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-w-[300px] sm:max-w-none mx-auto w-full">
-      {(showRewatch ? filteredRewatchItems : filteredItems).map((item, i) => (
-        <div
-          key={item.id}
-          className="flex gap-2 p-2 rounded-lg bg-[rgba(12,12,16,0.6)] border animate-slide-in cursor-pointer"
-          style={{
-            animationDelay: `${Math.min(i * 20, 250)}ms`,
-            borderColor: showRewatch ? "rgba(139,92,246,0.2)" : `rgba(${mobileRgb},0.25)`,
-          }}
-          onClick={() => showRewatch ? setSelectedRewatchEntry(item as Entry) : setSelectedItem(item as WatchlistItem)}
-        >
-          {item.poster && (
-            <img
-              src={posterUrl(item.poster, "small")}
-              alt={item.title}
-              width={36}
-              height={54}
-              loading="lazy"
-              className="w-[36px] h-[54px] rounded-[3px] object-cover shrink-0"
-            />
-          )}
-          <div className="flex-1 min-w-0">
-            <h3 className="font-display text-[9px] font-medium text-[#e8e4dc] tracking-wide leading-tight truncate">
-              {item.title}
-            </h3>
-            <p className="font-mono-stats text-[7.5px] text-[#5c5954] mt-0.5">
-              {item.year} · {item.genres?.slice(0, 1).join("")}
-              {item.tmdb_rating && <> · ☆ {item.tmdb_rating}</>}
-            </p>
-            <div className="flex items-center gap-1 mt-1">
-              {showRewatch ? (
-                <span className="px-1.5 py-0.5 rounded text-[7px] font-display uppercase tracking-wider text-vr-violet border border-vr-violet/20 bg-vr-violet/10">
-                  <RotateCcw size={7} className="inline -mt-0.5 mr-0.5" />
-                  {(item as Entry).my_rating}/10
-                </span>
-              ) : (
-                <>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); setMoveItem(item as WatchlistItem); }}
-                    className="px-1.5 py-0.5 rounded text-[7px] font-display uppercase tracking-wider transition-all"
-                    style={{
-                      backgroundColor: `rgba(${mobileRgb},0.15)`,
-                      color: `rgb(${mobileRgb})`,
-                      border: `1px solid rgba(${mobileRgb},0.25)`,
-                    }}
-                  >
-                    Watched — Add to Library
-                  </button>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); removeFromWatchlist(item.id); }}
-                    className="p-0.5 rounded text-[#5c5954] hover:text-red-400 hover:bg-red-500/10 transition-all"
-                  >
-                    <X size={10} />
-                  </button>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-
   return (
     <div className="px-4 pt-1 pb-0 flex flex-col flex-1 min-h-0 overflow-hidden lg:px-5 lg:pt-3 lg:pb-0 lg:overflow-hidden">
 
@@ -672,39 +607,52 @@ function WatchlistContent() {
           </div>
         </div>
 
-        {/* Mobile: filters */}
-        <div className="mb-1 flex-shrink-0">
-          <div className="flex items-center gap-1">
-            <span className="font-display text-[7px] uppercase tracking-wider text-[#5c5954] shrink-0">Sort:</span>
+        {/* Mobile: filter dropdowns */}
+        <div className="space-y-1.5 mb-1 flex-shrink-0">
+          <div className="flex items-center gap-2">
+            <MobileDropdown
+              value={genreFilter || ""}
+              options={[{ key: "", label: "All Genres" }, ...MAJOR_GENRES.map((g) => ({ key: g, label: g }))]}
+              onChange={(v) => setGenreFilter(v || null)}
+              className="flex-1"
+              rgb={rgb}
+            />
+            <MobileDropdown
+              value={ratingFilter}
+              options={RATING_FILTERS.map((o) => ({ key: o.key, label: o.key === "any" ? "Any Rating" : o.label }))}
+              onChange={(v) => setRatingFilter(v as RatingKey)}
+              className="flex-1"
+              rgb={rgb}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-display text-[8px] uppercase tracking-wider text-[#5c5954] shrink-0">Sort by:</span>
             <MobileDropdown
               value={sortBy}
               options={SORT_OPTIONS.map((o) => ({ key: o.key, label: o.label }))}
               onChange={(v) => setSortBy(v as SortKey)}
               rgb={rgb}
             />
-            <span className="font-display text-[7px] uppercase tracking-wider text-[#5c5954] shrink-0">Rating:</span>
-            <MobileDropdown
-              value={ratingFilter}
-              options={RATING_FILTERS.map((o) => ({ key: o.key, label: o.label }))}
-              onChange={(v) => setRatingFilter(v as RatingKey)}
-              rgb={rgb}
-            />
-            <div className="relative flex-1 min-w-0">
-              <Search size={9} className="absolute left-2 top-1/2 -translate-y-1/2 text-[#5c5954]" />
+            <div className="relative flex-1">
+              <Search size={12} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#5c5954]" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search..."
-                className="w-full h-7 rounded-lg border border-border-glow/30 bg-[#0e0e14] pl-6 pr-2 font-body text-[9px] text-[#e8e4dc] placeholder:text-[#5c5954]/50 focus:outline-none"
+                className="w-full h-7 rounded-lg border border-border-glow/30 bg-[#0e0e14] pl-8 pr-3 font-body text-[10px] text-[#e8e4dc] placeholder:text-[#5c5954]/50 focus:outline-none"
               />
             </div>
           </div>
         </div>
 
-        {/* Mobile card list */}
+        {/* Mobile poster grid */}
         {(showRewatch ? filteredRewatchItems : filteredItems).length > 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pb-20">{mobileCardList}</div>
+          <div className="flex-1 min-h-0 overflow-y-auto pb-20">
+            {showRewatch
+              ? <MobilePosterGrid items={filteredRewatchItems} onSelect={setSelectedRewatchEntry} />
+              : <MobilePosterGrid items={filteredItems} onSelect={setSelectedItem} />}
+          </div>
         ) : (
           <div className="flex flex-col items-center justify-center flex-1">
             <Bookmark size={36} className="text-[#5c5954]/20 mb-4" />

@@ -104,7 +104,6 @@ function LibraryContent() {
           heroEntry={heroEntry}
           movieCount={movieCount}
           tvCount={tvCount}
-          favCount={favCount}
           mediaTab={mediaTab}
           genreFilter={filters.genreFilter}
           tagFilter={filters.tagFilter}
