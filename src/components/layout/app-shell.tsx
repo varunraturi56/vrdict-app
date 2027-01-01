@@ -1,35 +1,17 @@
 "use client";
 
 import { Suspense, useEffect } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { BottomNav, TopNav } from "./navigation";
 import { ToastViewport } from "@/components/ui/toast";
 import { LibraryCountsProvider } from "@/lib/library-context";
 import { EntriesProvider } from "@/lib/entries-context";
 import { WatchlistProvider } from "@/lib/watchlist-context";
-import type { InitialData } from "@/lib/supabase/initial-data";
+import { clearSavedLists } from "@/lib/use-saved-list";
 
 function AppShellInner({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
-  const isLoginPage = pathname === "/login";
-  const isSearchPage = pathname === "/search";
-
-  // Refresh router state when app resumes from background (fixes stale navigation on mobile PWA)
-  useEffect(() => {
-    function handleVisibilityChange() {
-      if (document.visibilityState === "visible") {
-        router.refresh();
-      }
-    }
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
-  }, [router]);
   const isTvLayoutPage = pathname === "/" || pathname === "/favourites" || pathname === "/watchlist" || pathname === "/discover" || pathname === "/stats";
-
-  if (isLoginPage) {
-    return <>{children}<ToastViewport /></>;
-  }
 
   return (
     <>
@@ -54,16 +36,21 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AppShell({
-  children,
-  initialData,
-}: {
-  children: React.ReactNode;
-  initialData?: InitialData;
-}) {
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const isLoginPage = usePathname() === "/login";
+
+  useEffect(() => {
+    if (isLoginPage) clearSavedLists();
+  }, [isLoginPage]);
+
+  // No lists on the login page: they start loading once someone is signed in.
+  if (isLoginPage) {
+    return <>{children}<ToastViewport /></>;
+  }
+
   return (
-    <EntriesProvider initialEntries={initialData?.entries ?? null}>
-      <WatchlistProvider initialItems={initialData?.watchlist ?? null}>
+    <EntriesProvider>
+      <WatchlistProvider>
         <LibraryCountsProvider>
           <AppShellInner>{children}</AppShellInner>
         </LibraryCountsProvider>

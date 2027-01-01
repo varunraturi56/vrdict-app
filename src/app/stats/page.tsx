@@ -1,7 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useState, useMemo, useCallback, useRef } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
+import { showUrl } from "@/lib/show-url";
+import { useSearchParams } from "next/navigation";
 import { BarChart3, Trophy, ChevronLeft, Eye, ArrowLeftRight } from "lucide-react";
 import {
   PieChart, Pie, Cell,
@@ -31,7 +32,6 @@ export default function StatsPage() {
 
 function StatsContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const view = searchParams.get("view"); // "visualise" | "top-tens" | null (category)
 
   const { entries, loading, updateEntry: ctxUpdateEntry } = useEntries();
@@ -49,8 +49,8 @@ function StatsContent() {
   const flow = view === "visualise" ? "visualise" : view === "top-tens" ? "top-tens" : "category";
 
   function navigate(v: string | null) {
-    if (v) router.push(`/stats?view=${v}`, { scroll: false });
-    else router.push("/stats", { scroll: false });
+    if (v) showUrl(`/stats?view=${v}`);
+    else showUrl("/stats");
   }
 
   // TV show enrichment — fill missing season_episode_counts from TMDB

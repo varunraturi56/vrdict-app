@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useMemo } from "react";
+import { showUrl } from "@/lib/show-url";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -147,13 +148,13 @@ function FavouritesContent() {
   // Flow navigation handlers
   function handleCategorySelect(mediaType: MediaType) {
     setFlow({ stage: "results", mediaType });
-    router.push(`/favourites?tab=${mediaType}`, { scroll: false });
+    showUrl(`/favourites?tab=${mediaType}`);
   }
 
   function handleBreadcrumbClick(index: number) {
     if (index === 0) {
       setFlow({ stage: "category" });
-      router.push("/favourites", { scroll: false });
+      showUrl("/favourites");
     }
     if (index <= 1) {
       setGenreFilter(null);

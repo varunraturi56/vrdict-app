@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { showUrl } from "@/lib/show-url";
 import { useSearchParams, useRouter } from "next/navigation";
 import type { MediaType } from "@/lib/types";
 
@@ -50,7 +51,7 @@ export function useLibraryFlow() {
   function handleWelcomeNavigate(area: "library" | "favourites" | "watchlist" | "discover" | "stats") {
     if (area === "library") {
       setFlow({ stage: "category", area: "Library" });
-      router.push("/?view=library", { scroll: false });
+      showUrl("/?view=library");
     } else if (area === "favourites") {
       router.push("/favourites");
     } else if (area === "watchlist") {
@@ -64,17 +65,17 @@ export function useLibraryFlow() {
 
   function handleCategorySelect(mediaType: MediaType) {
     setFlow({ stage: "results", area: "Library", mediaType });
-    router.push(`/?tab=${mediaType}`, { scroll: false });
+    showUrl(`/?tab=${mediaType}`);
   }
 
   function handleBackToCategory() {
     setFlow({ stage: "category", area: "Library" });
-    router.push("/?view=library", { scroll: false });
+    showUrl("/?view=library");
   }
 
   function handleBackToWelcome() {
     setFlow({ stage: "welcome" });
-    router.push("/", { scroll: false });
+    showUrl("/");
   }
 
   return {

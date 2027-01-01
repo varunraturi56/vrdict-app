@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { showUrl } from "@/lib/show-url";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -506,13 +507,13 @@ function DiscoverContent() {
   // Flow navigation
   function handleCategorySelect(mediaType: MediaType) {
     setFlow({ stage: "results", mediaType });
-    router.push(`/discover?tab=${mediaType}`, { scroll: false });
+    showUrl(`/discover?tab=${mediaType}`);
   }
 
   function handleBreadcrumbClick(index: number) {
     if (index === 0) {
       setFlow({ stage: "category" });
-      router.push("/discover", { scroll: false });
+      showUrl("/discover");
     }
     if (index <= 1) {
       setGenreFilter(null);

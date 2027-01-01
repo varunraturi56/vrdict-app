@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState, useEffect, useMemo, useRef } from "react";
+import { showUrl } from "@/lib/show-url";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Bookmark, Search, ChevronDown, X, Plus, Star, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { MobileDropdown } from "@/components/ui/mobile-dropdown";
@@ -231,13 +232,13 @@ function WatchlistContent() {
   // Flow navigation
   function handleCategorySelect(mediaType: MediaType) {
     setFlow({ stage: "results", mediaType });
-    router.push(`/watchlist?tab=${mediaType}`, { scroll: false });
+    showUrl(`/watchlist?tab=${mediaType}`);
   }
 
   function handleBreadcrumbClick(index: number) {
     if (index === 0) {
       setFlow({ stage: "category" });
-      router.push("/watchlist", { scroll: false });
+      showUrl("/watchlist");
     }
     if (index <= 1) {
       setGenreFilter(null);
@@ -642,7 +643,7 @@ function WatchlistContent() {
         <div className="flex justify-center mb-2 flex-shrink-0 px-2">
           <div className="flex items-center gap-1.5">
             <button
-              onClick={() => { setShowRewatch(false); if (mediaTab !== "movie") router.push("/watchlist?tab=movie"); }}
+              onClick={() => { setShowRewatch(false); if (mediaTab !== "movie") showUrl("/watchlist?tab=movie"); }}
               className={`px-3 py-1.5 rounded-[20px] text-[10px] font-display uppercase tracking-wider transition-all whitespace-nowrap ${
                 isMovie && !showRewatch ? "text-white" : "text-[#5c5954] hover:text-[#9a968e]"
               }`}
@@ -651,7 +652,7 @@ function WatchlistContent() {
               🎬 Movies <span className="font-mono-stats text-[9px] ml-0.5 px-1 py-0.5 rounded-full bg-white/10">{movieCount}</span>
             </button>
             <button
-              onClick={() => { setShowRewatch(false); if (mediaTab !== "tv") router.push("/watchlist?tab=tv"); }}
+              onClick={() => { setShowRewatch(false); if (mediaTab !== "tv") showUrl("/watchlist?tab=tv"); }}
               className={`px-3 py-1.5 rounded-[20px] text-[10px] font-display uppercase tracking-wider transition-all whitespace-nowrap ${
                 !isMovie && !showRewatch ? "text-white" : "text-[#5c5954] hover:text-[#9a968e]"
               }`}
