@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { RotateCcw, Star, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Check, ChevronDown, ChevronRight, RotateCcw, Star, X } from "lucide-react";
 import { posterUrl } from "@/lib/tmdb";
 import { DEFAULT_TAGS, type WatchlistItem } from "@/lib/types";
+import styles from "./title-sheet.module.css";
 
 /** What the pop-up says about a title, whichever list it came from. */
 export type TitleFacts = Pick<
@@ -84,110 +85,147 @@ function ratingColor(value: number): string {
   return "#39ff14";
 }
 
-const CELL = "flex items-center justify-center gap-1.5 h-12 w-full rounded-xl border font-body text-[15px] font-semibold transition-colors";
+const CELL = "flex items-center h-12 w-full rounded-xl border font-body text-[15px] font-semibold transition-colors";
 const OFF = "border-white/10 bg-white/[0.04] text-[#b9b6c3]";
+const LABEL = "block mb-1.5 text-[15px] font-semibold text-white";
 
-/** Everything the user can set, as one-tap controls. Pass `seasons` to ask how many were watched. */
+/** Everything the user can set. Pass `seasons` to ask how many were watched. */
 export function YourTake({ take, onChange, seasons = 0 }: { take: Take; onChange: (change: Partial<Take>) => void; seasons?: number }) {
-  // The title's own tags lead, in an order fixed on opening so nothing jumps when tapped.
-  const [allTags] = useState(() => [...new Set<string>([...take.tags, ...DEFAULT_TAGS])]);
+  const [choosingTags, setChoosingTags] = useState(false);
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 30 }, (_, i) => String(thisYear - i));
   if (take.year_watched && !years.includes(take.year_watched)) years.push(take.year_watched);
-
-  const rating = take.my_rating;
-  const whole = Math.floor(rating);
-  const hasHalf = rating > whole;
-  const color = ratingColor(rating);
+  const color = ratingColor(take.my_rating);
 
   return (
     <div className="mt-3 border-t border-white/10 pt-3 font-body">
-      <div className="flex items-center gap-3 mb-2">
-        <h3 className="flex-1 text-[15px] font-semibold text-white">Your rating</h3>
-        <button
-          type="button"
-          aria-label="Add half a mark"
-          aria-pressed={hasHalf}
-          disabled={rating >= 10}
-          onClick={() => onChange({ my_rating: hasHalf ? whole : whole + 0.5 })}
-          className={`h-9 px-3.5 rounded-full border text-[15px] font-semibold transition-colors disabled:opacity-35 ${hasHalf ? "border-white/40 bg-white/15 text-white" : OFF}`}
-        >
-          +½
-        </button>
-        <span data-testid="rating" className="min-w-[3ch] text-right font-mono-stats text-2xl font-bold" style={{ color }}>{rating}</span>
+      <div className="flex items-baseline justify-between">
+        <h3 className="text-[15px] font-semibold text-white">Your rating</h3>
+        <p className="text-[15px] text-[#a7a4b2]">
+          <span data-testid="rating" className="font-mono-stats text-2xl font-bold" style={{ color }}>{take.my_rating}</span> / 10
+        </p>
       </div>
-      <div className="grid grid-cols-10 gap-1">
-        {Array.from({ length: 10 }, (_, i) => i + 1).map((mark) => {
-          const filled = mark <= whole;
-          const half = hasHalf && mark === whole + 1;
-          return (
-            <button
-              key={mark}
-              type="button"
-              aria-label={`Rate ${mark}`}
-              aria-pressed={mark === whole}
-              onClick={() => onChange({ my_rating: mark })}
-              className={`h-11 rounded-lg text-[15px] font-bold transition-colors ${filled ? "text-[#08080e]" : half ? "text-white" : "text-[#b9b6c3]"}`}
-              style={{ background: filled ? color : half ? `color-mix(in srgb, ${color} 45%, #16161f)` : "rgba(255,255,255,0.07)" }}
-            >
-              {mark}
-            </button>
-          );
-        })}
-      </div>
+      <input
+        type="range" min="1" max="10" step="0.5"
+        aria-label="Your rating"
+        value={take.my_rating}
+        onChange={(e) => onChange({ my_rating: Number(e.target.value) })}
+        className={styles.rating}
+        style={{ "--tone": color, "--at": (take.my_rating - 1) / 9 } as React.CSSProperties}
+      />
 
-      <div className={`grid gap-2 mt-3 ${seasons > 0 ? "grid-cols-2" : "grid-cols-3"}`}>
-        <button type="button" aria-pressed={take.recommended} onClick={() => onChange({ recommended: !take.recommended })} className={`${CELL} ${take.recommended ? "border-amber-400/60 bg-amber-400/15 text-amber-300" : OFF}`}>
+      <div className="grid grid-cols-2 gap-x-2.5 gap-y-3 mt-2">
+        <button type="button" aria-pressed={take.recommended} onClick={() => onChange({ recommended: !take.recommended })} className={`${CELL} justify-center gap-2 ${take.recommended ? "border-amber-400/60 bg-amber-400/15 text-amber-300" : OFF}`}>
           <Star size={17} fill={take.recommended ? "currentColor" : "none"} />Favourite
         </button>
-        <button type="button" aria-pressed={take.rewatch} onClick={() => onChange({ rewatch: !take.rewatch })} className={`${CELL} ${take.rewatch ? "border-vr-blue-light/60 bg-vr-blue/20 text-vr-blue-light" : OFF}`}>
+        <button type="button" aria-pressed={take.rewatch} onClick={() => onChange({ rewatch: !take.rewatch })} className={`${CELL} justify-center gap-2 ${take.rewatch ? "border-vr-blue-light/60 bg-vr-blue/20 text-vr-blue-light" : OFF}`}>
           <RotateCcw size={17} />Rewatch
         </button>
-        <Picker label="Year watched" value={take.year_watched ?? ""} onChange={(year) => onChange({ year_watched: year || null })}>
-          <option value="">No year</option>
-          {years.map((year) => <option key={year} value={year}>{`Seen ${year}`}</option>)}
-        </Picker>
+        <Dropdown
+          label="Year watched"
+          value={take.year_watched ?? ""}
+          options={[{ key: "", label: "Not set" }, ...years.map((year) => ({ key: year, label: year }))]}
+          onChange={(year) => onChange({ year_watched: year || null })}
+        />
         {seasons > 0 && (
-          <Picker label="Seasons watched" value={String(take.seasons_watched)} onChange={(count) => onChange({ seasons_watched: Number(count) })}>
-            {Array.from({ length: seasons }, (_, i) => i + 1).map((count) => <option key={count} value={count}>{count} of {seasons} seasons</option>)}
-          </Picker>
+          <Dropdown
+            label="Seasons watched"
+            value={String(take.seasons_watched)}
+            options={Array.from({ length: seasons }, (_, i) => ({ key: String(i + 1), label: `${i + 1} of ${seasons}` }))}
+            onChange={(count) => onChange({ seasons_watched: Number(count) })}
+          />
         )}
+        <div className={seasons > 0 ? "col-span-2" : ""}>
+          <span className={LABEL}>Tags</span>
+          <button type="button" aria-label={`Tags: ${take.tags.join(", ") || "none"}`} onClick={() => setChoosingTags(true)} className={`${CELL} ${OFF} justify-between gap-2 px-3.5`}>
+            <span className={`truncate ${take.tags.length > 0 ? "text-vr-violet-light" : ""}`}>{take.tags.join(", ") || "Choose tags"}</span>
+            <ChevronRight size={17} className="shrink-0" />
+          </button>
+        </div>
       </div>
+      {choosingTags && <TagScreen chosen={take.tags} onChange={(tags) => onChange({ tags })} onDone={() => setChoosingTags(false)} />}
+    </div>
+  );
+}
 
-      <h3 className="mt-3 mb-2 text-[15px] font-semibold text-white">
-        Tags {take.tags.length > 0 && <span className="font-medium text-[#a7a4b2]">({take.tags.length} chosen)</span>}
-      </h3>
-      <div role="group" aria-label="Tags" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 tv-grid-scroll">
-        {allTags.map((tag) => {
-          const on = take.tags.includes(tag);
-          return (
-            <button
-              key={tag}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange({ tags: on ? take.tags.filter((t) => t !== tag) : [...take.tags, tag] })}
-              className={`shrink-0 w-[128px] h-11 truncate rounded-xl border px-2 text-sm font-semibold transition-colors ${on ? "border-vr-violet/60 bg-vr-violet/20 text-vr-violet-light" : OFF}`}
-            >
-              {tag}
-            </button>
-          );
-        })}
+/** A labelled field whose list opens upwards, over the rating, so the pop-up's buttons never cover it. */
+function Dropdown({ label, value, options, onChange }: {
+  label: string;
+  value: string;
+  options: { key: string; label: string }[];
+  onChange: (key: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const field = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const shown = options.find((option) => option.key === value)?.label ?? value;
+
+  useEffect(() => {
+    if (!open) return;
+    const chosen = list.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (list.current && chosen) list.current.scrollTop = chosen.offsetTop - 88;
+    const closeOutside = (e: PointerEvent) => { if (!field.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", closeOutside);
+    return () => document.removeEventListener("pointerdown", closeOutside);
+  }, [open]);
+
+  return (
+    <div>
+      <span className={LABEL}>{label}</span>
+      <div ref={field} className="relative">
+        <button type="button" aria-label={`${label}: ${shown}`} aria-expanded={open} onClick={() => setOpen(!open)} className={`${CELL} justify-between px-3.5 ${open ? "border-vr-blue-light/60 bg-vr-blue/10 text-white" : OFF}`}>
+          {shown}
+          <ChevronDown size={17} className={`transition-transform ${open ? "rotate-180" : ""}`} />
+        </button>
+        {open && (
+          <div ref={list} className="absolute bottom-full left-0 z-10 mb-1.5 w-full max-h-[220px] overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#1a1a25] shadow-[0_8px_30px_rgba(0,0,0,0.7)] tv-grid-scroll">
+            {options.map((option) => (
+              <button
+                key={option.key}
+                type="button"
+                aria-pressed={option.key === value}
+                onClick={() => { onChange(option.key); setOpen(false); }}
+                className={`flex h-11 w-full items-center justify-between px-3.5 text-[15px] font-semibold ${option.key === value ? "bg-vr-blue/15 text-vr-blue-light" : "text-[#cfcbd6]"}`}
+              >
+                {option.label}
+                {option.key === value && <Check size={16} />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-/** The phone's own picker, styled as one of the cells. */
-function Picker({ label, value, onChange, children }: { label: string; value: string; onChange: (value: string) => void; children: ReactNode }) {
+/** Covers the pop-up with every tag at once. Choices apply as they are tapped. */
+function TagScreen({ chosen, onChange, onDone }: { chosen: string[]; onChange: (tags: string[]) => void; onDone: () => void }) {
+  // The title's own tags lead, in an order fixed on opening so nothing jumps when tapped.
+  const [tags] = useState(() => [...new Set<string>([...chosen, ...DEFAULT_TAGS])]);
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className={`${CELL} ${OFF} appearance-none px-2 [color-scheme:dark] [text-align-last:center]`}
-    >
-      {children}
-    </select>
+    <div className="absolute inset-0 z-20 flex flex-col bg-bg-card animate-drawer-enter">
+      <h3 className="shrink-0 px-4 pt-4 pb-3 font-display text-lg font-semibold text-white">Choose tags</h3>
+      <div role="group" aria-label="Tags" className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 gap-2 overflow-y-auto overscroll-contain px-4 pb-4">
+        {tags.map((tag) => {
+          const on = chosen.includes(tag);
+          return (
+            <button
+              key={tag}
+              type="button"
+              aria-pressed={on}
+              onClick={() => onChange(on ? chosen.filter((t) => t !== tag) : [...chosen, tag])}
+              className={`flex h-11 min-w-0 items-center justify-between gap-1 rounded-xl border px-3 text-[15px] font-semibold transition-colors ${on ? "border-vr-violet/60 bg-vr-violet/20 text-vr-violet-light" : OFF}`}
+            >
+              <span className="truncate">{tag}</span>
+              {on && <Check size={16} className="shrink-0" />}
+            </button>
+          );
+        })}
+      </div>
+      <div className="flex shrink-0 border-t border-white/10 px-4 py-3">
+        <button type="button" onClick={onDone} className={primaryAction}>Done</button>
+      </div>
+    </div>
   );
 }
 

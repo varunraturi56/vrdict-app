@@ -32,32 +32,42 @@ describe("details pop-up", () => {
     expect(await save()).toEqual({ my_rating: 8.5, tags: ["Slow Burn", "My Own Tag"], recommended: false, rewatch: false, seasons_watched: 0, year_watched: "1996" });
   });
 
-  it("rates with one tap, and adds or drops a half", async () => {
+  it("rates by dragging, in half marks", async () => {
     open();
-    press("Rate 9");
-    expect(screen.getByTestId("rating")).toHaveTextContent("9");
-    press("Add half a mark");
+    const slider = screen.getByRole("slider", { name: "Your rating" });
+    expect(slider).toHaveValue("8.5");
+    expect(slider).toHaveAttribute("step", "0.5");
+    fireEvent.change(slider, { target: { value: "9.5" } });
     expect(screen.getByTestId("rating")).toHaveTextContent("9.5");
-    press("Rate 10");
-    expect(screen.getByRole("button", { name: "Add half a mark" })).toBeDisabled();
-    expect((await save()).my_rating).toBe(10);
+    expect((await save()).my_rating).toBe(9.5);
   });
 
-  it("switches favourite, rewatch and tags with a tap", async () => {
+  it("switches favourite and rewatch with a tap", async () => {
     open();
-    press("Favourite"); press("Rewatch"); press("Masterpiece"); press("Slow Burn");
+    press("Favourite"); press("Rewatch");
     expect(screen.getByRole("button", { name: "Favourite" })).toHaveAttribute("aria-pressed", "true");
-    expect(await save()).toMatchObject({ recommended: true, rewatch: true, tags: ["My Own Tag", "Masterpiece"] });
+    expect(await save()).toMatchObject({ recommended: true, rewatch: true });
   });
 
-  it("offers every tag, and a tag stays put when tapped", () => {
+  it("picks the year from a labelled drop-down, and can clear it", async () => {
     open();
-    const names = () => [...screen.getByRole("group", { name: "Tags" }).querySelectorAll("button")].map((b) => b.textContent);
-    const before = names();
-    expect(before.slice(0, 2)).toEqual(["Slow Burn", "My Own Tag"]);
-    expect(new Set(before)).toEqual(new Set([...DEFAULT_TAGS, "My Own Tag"]));
-    press("Masterpiece");
-    expect(names()).toEqual(before);
+    press("Year watched: 1996");
+    press("2020");
+    expect(screen.queryByRole("button", { name: "2019" })).toBeNull();
+    press("Year watched: 2020");
+    press("Not set");
+    expect((await save()).year_watched).toBeNull();
+  });
+
+  it("chooses tags on a screen of their own", async () => {
+    open();
+    expect(screen.queryByRole("button", { name: "Masterpiece" })).toBeNull();
+    press("Tags: Slow Burn, My Own Tag");
+    const names = [...screen.getByRole("group", { name: "Tags" }).querySelectorAll("button")].map((b) => b.textContent);
+    expect(new Set(names)).toEqual(new Set([...DEFAULT_TAGS, "My Own Tag"]));
+    press("Masterpiece"); press("Slow Burn"); press("Done");
+    expect(screen.queryByRole("button", { name: "Hidden Gem" })).toBeNull();
+    expect((await save()).tags).toEqual(["My Own Tag", "Masterpiece"]);
   });
 
   it("opens the full story on request", () => {
@@ -68,7 +78,8 @@ describe("details pop-up", () => {
 
   it("asks for seasons only for TV", async () => {
     open({ media_type: "tv", seasons: 5, seasons_watched: 2 });
-    fireEvent.change(screen.getByLabelText("Seasons watched"), { target: { value: "4" } });
+    press("Seasons watched: 2 of 5");
+    press("4 of 5");
     expect((await save()).seasons_watched).toBe(4);
   });
 });

@@ -33,7 +33,6 @@ export function MobileHero({ item, eyebrow, facts, rgb, onSelect }: MobileHeroPr
     <button type="button" onClick={onSelect} className={styles.banner} style={{ "--rgb": rgb } as React.CSSProperties}>
       {leaving && leaving.item.id !== item.id && <Slide key={leaving.item.id} {...leaving} leaving />}
       <Slide key={item.id} {...now} />
-      <span key={`timer-${item.id}`} className={styles.timer} style={{ animationDuration: `${ROTATION_INTERVAL_MS}ms` }} />
     </button>
   );
 }
@@ -42,13 +41,16 @@ function Slide({ item, eyebrow, facts, leaving = false }: { item: HeroItem; eyeb
   const poster = posterUrl(item.poster, "small");
   return (
     <span data-slide aria-hidden={leaving || undefined} className={`${styles.slide} ${leaving ? styles.leaving : ""}`}>
-      {poster && <span className={styles.backdrop} style={{ backgroundImage: `url(${poster})` }} />}
+      <span className={styles.wash}>
+        {poster && <span className={styles.backdrop} style={{ backgroundImage: `url(${poster})` }} />}
+      </span>
       <span className={styles.content}>
         {poster && <img src={poster} alt="" className={styles.poster} />}
         <span className={styles.text}>
           <span className={styles.eyebrow}>{eyebrow}</span>
           <span className={styles.title}>{item.title}</span>
           <span className={styles.facts}>{facts}</span>
+          <span className={styles.timer} style={{ animationDuration: `${ROTATION_INTERVAL_MS}ms` }} />
         </span>
       </span>
     </span>
