@@ -16,28 +16,31 @@ describe("phone homepage", () => {
   beforeEach(() => { lists.items = [film(90), film(91)] as unknown as WatchlistItem[]; });
 
   it("leads to every part of the app, with real counts", () => {
-    render(<MobileHome entries={[...films(40), film(41, { recommended: true })]} />);
+    render(<MobileHome entries={[...films(40), film(41, { recommended: true, media_type: "tv" })]} />);
     expect(screen.getByText("titles").parentElement).toHaveTextContent("41 titles");
     expect(screen.getByRole("link", { name: /Library/ })).toHaveAttribute("href", "/?view=library");
+    expect(screen.getByRole("link", { name: /Library/ })).toHaveTextContent("40 movies, 1 TV");
     expect(screen.getByRole("link", { name: /Favourites/ })).toHaveTextContent("1");
     expect(screen.getByRole("link", { name: /Watchlist/ })).toHaveTextContent("2");
     expect(screen.getByRole("link", { name: /Discover/ })).toHaveAttribute("href", "/discover");
     expect(screen.getByRole("link", { name: /Stats/ })).toHaveTextContent("Top genre: Drama 41");
   });
 
-  it("shows each list's own posters on its tile", () => {
-    render(<MobileHome entries={[...films(40), film(41, { recommended: true })]} />);
-    expect(postersIn(screen.getByRole("link", { name: /Favourites/ }))).toEqual(["p41.jpg"]);
-    expect(postersIn(screen.getByRole("link", { name: /Watchlist/ })).sort()).toEqual(["p90.jpg", "p91.jpg"]);
+  it("gives each part of the app its own animation instead of posters", () => {
+    render(<MobileHome entries={films(40)} />);
+    const bars = screen.getAllByRole("link");
+    expect(bars).toHaveLength(5);
+    expect(bars.flatMap(postersIn)).toEqual([]);
+    expect(new Set(bars.map((bar) => bar.querySelector("svg")?.innerHTML)).size).toBe(5);
   });
 
   it("fills the wall with different posters, each column doubled so it loops without a jump", () => {
     render(<MobileHome entries={films(60)} />);
     const columns = [...screen.getByTestId("poster-wall").children].map(postersIn);
-    expect(columns).toHaveLength(5);
+    expect(columns).toHaveLength(4);
     for (const column of columns) expect(column.slice(0, column.length / 2)).toEqual(column.slice(column.length / 2));
     const shown = columns.flatMap((column) => column.slice(0, column.length / 2));
-    expect(new Set(shown).size).toBe(30);
+    expect(new Set(shown).size).toBe(28);
   });
 
   it("keeps the same wall while the page redraws", () => {

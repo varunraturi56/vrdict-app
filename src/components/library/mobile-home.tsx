@@ -1,14 +1,14 @@
 "use client";
 
-import { memo, useMemo, useState } from "react";
+import { memo, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useWatchlist } from "@/lib/watchlist-context";
 import { normalizeGenres, posterUrl } from "@/lib/tmdb";
 import type { Entry } from "@/lib/types";
 import styles from "./mobile-home.module.css";
 
-const COLUMNS = 5;
-const PER_COLUMN = 6;
+const COLUMNS = 4;
+const PER_COLUMN = 7;
 
 interface HasPoster {
   id: string;
@@ -27,12 +27,14 @@ function shuffled<T extends HasPoster>(items: T[], seed: string): T[] {
 
 const postersOf = (items: HasPoster[]) => items.flatMap((item) => (item.poster ? [item.poster] : []));
 
-/** The phone homepage: the user's own posters drift behind the logo, above a picture tile per list. */
+/** The phone homepage: the user's own posters drift behind the logo, above an animated bar for each part of the app. */
 export const MobileHome = memo(function MobileHome({ entries }: { entries: Entry[] }) {
   const { items: watchlist } = useWatchlist();
+  const movies = entries.filter((entry) => entry.media_type === "movie").length;
+  const favourites = entries.filter((entry) => entry.recommended).length;
   const [today] = useState(() => new Date().toDateString());
 
-  const { columns, favourites, topGenres, veiled } = useMemo(() => {
+  const { columns, topGenre } = useMemo(() => {
     const wall = postersOf(shuffled(entries, today));
     const counts = new Map<string, number>();
     for (const entry of entries) {
@@ -41,9 +43,7 @@ export const MobileHome = memo(function MobileHome({ entries }: { entries: Entry
     return {
       columns: wall.length === 0 ? [] : Array.from({ length: COLUMNS }, (_, column) =>
         Array.from({ length: PER_COLUMN }, (_, row) => wall[(column * PER_COLUMN + row) % wall.length])),
-      favourites: entries.filter((entry) => entry.recommended),
-      topGenres: [...counts].sort((a, b) => b[1] - a[1]).slice(0, 5),
-      veiled: wall.slice(-3),
+      topGenre: [...counts].sort((a, b) => b[1] - a[1])[0],
     };
   }, [entries, today]);
 
@@ -70,44 +70,83 @@ export const MobileHome = memo(function MobileHome({ entries }: { entries: Entry
         </div>
       </header>
 
-      <div className={styles.tiles}>
-        <Tile href="/?view=library" label="Library" posters={postersOf(entries)} />
-        <Tile href="/favourites" label="Favourites" posters={postersOf(favourites)} count={favourites.length} tone={styles.amber} />
-        <Tile href="/watchlist" label="Watchlist" posters={postersOf(shuffled(watchlist, today))} count={watchlist.length} tone={styles.cyan} />
-        <Tile href="/discover" label="Discover" posters={veiled} tone={styles.pink} radar />
-        <Link href="/stats?view=visualise" className={styles.stats}>
-          <span className={styles.bars} aria-hidden="true">
-            {topGenres.map(([genre, count]) => <i key={genre} style={{ height: `${(count / topGenres[0][1]) * 100}%` }} />)}
-          </span>
-          <b>Stats</b>
-          {topGenres[0] && <span className={styles.genre}>Top genre: {topGenres[0][0]} <em>{topGenres[0][1]}</em></span>}
-        </Link>
+      <div className={styles.bars}>
+        <Bar href="/?view=library" label="Library" art={<ShelfArt />} tone={styles.blueBar}>{movies} movies, {entries.length - movies} TV</Bar>
+        <Bar href="/favourites" label="Favourites" art={<StarArt />} tone={styles.amberBar}>{favourites}</Bar>
+        <Bar href="/watchlist" label="Watchlist" art={<QueueArt />} tone={styles.cyanBar}>{watchlist.length}</Bar>
+        <Bar href="/discover" label="Discover" art={<RadarArt />} tone={styles.pinkBar}>Find something new</Bar>
+        <Bar href="/stats?view=visualise" label="Stats" art={<ChartArt />} tone={styles.tealBar}>
+          {topGenre && `Top genre: ${topGenre[0]} ${topGenre[1]}`}
+        </Bar>
       </div>
     </div>
   );
 });
 
-function Tile({
-  href, label, posters, count, tone = "", radar = false,
-}: {
-  href: string;
-  label: string;
-  posters: string[];
-  count?: number;
-  tone?: string;
-  radar?: boolean;
-}) {
+function Bar({ href, label, art, tone, children }: { href: string; label: string; art: ReactNode; tone: string; children: ReactNode }) {
   return (
-    <Link href={href} className={`${styles.tile} ${tone}`}>
-      <span className={styles.fan} aria-hidden="true">
-        {/* Drawn back to front: the first poster is the one on top */}
-        {posters.slice(0, 3).reverse().map((poster) => <img key={poster} src={posterUrl(poster, "small")} alt="" decoding="async" />)}
-        {radar && <span className={styles.radar} />}
-      </span>
-      <span className={styles.label}>
-        <b>{label}</b>
-        {count !== undefined && <small>{count}</small>}
-      </span>
+    <Link href={href} className={`${styles.bar} ${tone}`}>
+      <svg viewBox="0 0 40 40" className={styles.art} aria-hidden="true">{art}</svg>
+      <b>{label}</b>
+      <span>{children}</span>
     </Link>
   );
 }
+
+/* One small looping picture per bar. The movement is in mobile-home.module.css. */
+
+/** Spines on a shelf, each pulled up in turn. */
+const ShelfArt = () => (
+  <>
+    {[6, 13, 20, 27].map((x, i) => (
+      <rect key={x} className={styles.spine} style={{ animationDelay: `${i * 0.6}s` }} x={x} y={[12, 9, 14, 10][i]} width="5" height={[20, 23, 18, 22][i]} rx="1.5" />
+    ))}
+    <path className={styles.line} d="M4 34h32" />
+  </>
+);
+
+/** A star that beats and throws off a ring and sparks. */
+const StarArt = () => (
+  <>
+    <circle className={styles.ring} cx="20" cy="20" r="11" />
+    <path className={styles.star} d="m20 9 3.4 6.9 7.6 1.1-5.5 5.4 1.3 7.6-6.8-3.6-6.8 3.6 1.3-7.6L9 17l7.6-1.1z" />
+    {[[6, 9], [34, 12], [32, 33]].map(([cx, cy], i) => (
+      <circle key={cx} className={styles.spark} style={{ animationDelay: `${i * 0.8}s` }} cx={cx} cy={cy} r="1.6" />
+    ))}
+  </>
+);
+
+/** A queue of cards: the front one slides off and the next moves up. */
+const QueueArt = () => (
+  <>
+    {[0, 1, 2].map((i) => (
+      <g key={i} className={styles.card} style={{ animationDelay: `${i * -1.6}s` }}>
+        <rect x="11" y="9" width="17" height="23" rx="3" />
+        <path d="m17.5 16.5 6 4-6 4z" />
+      </g>
+    ))}
+  </>
+);
+
+/** A radar sweep with blips that light as it passes. */
+const RadarArt = () => (
+  <>
+    <circle className={styles.line} cx="20" cy="20" r="15" />
+    <circle className={styles.line} cx="20" cy="20" r="7.5" opacity="0.5" />
+    <g className={styles.sweep}>
+      <path d="M20 20V5a15 15 0 0 1 13 7.500z" />
+    </g>
+    <circle className={styles.blip} style={{ animationDelay: "0.9s" }} cx="29" cy="18" r="1.8" />
+    <circle className={styles.blip} style={{ animationDelay: "2.9s" }} cx="13" cy="27" r="1.8" />
+  </>
+);
+
+/** Columns that rise and fall. */
+const ChartArt = () => (
+  <>
+    {[6, 13, 20, 27].map((x, i) => (
+      <rect key={x} className={styles.level} style={{ animationDelay: `${i * -0.7}s` }} x={x} y="9" width="5" height="24" rx="1.5" />
+    ))}
+    <path className={styles.line} d="M4 35h32" />
+  </>
+);

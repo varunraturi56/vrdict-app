@@ -16,21 +16,30 @@
 .hero { position: relative; flex: 1 0 210px; }
 .wall {
   position: absolute;
-  inset: 0 0 -24px;
+  inset: 0 0 -16px;
   overflow: hidden;
-  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 55%, transparent);
 }
-.tilt { position: absolute; top: -110px; left: 50%; display: flex; gap: 8px; transform: translateX(-50%) rotate(-9deg); }
-.column { width: 96px; flex: none; animation: drift 70s linear infinite; will-change: transform; }
+/* Tilting leans the columns sideways by about 25px at the top and bottom, so the side margins leave
+   room for that and no poster is cut off at the screen edge. */
+.tilt {
+  position: absolute;
+  inset: -12% 42px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  transform: rotate(-6deg);
+}
+.column { height: max-content; animation: drift 70s linear infinite; will-change: transform; }
 .column:nth-child(even) { animation-direction: reverse; animation-duration: 85s; }
 .column:nth-child(3) { animation-duration: 100s; }
-.column img { display: block; width: 96px; height: 144px; margin-bottom: 8px; object-fit: cover; border-radius: 6px; background: #10101b; }
+.column img { display: block; width: 100%; aspect-ratio: 2 / 3; margin-bottom: 8px; object-fit: cover; border-radius: 6px; background: #10101b; }
 /* Each column holds its posters twice, so halfway is where it started. */
 @keyframes drift { to { transform: translateY(-50%); } }
 
 .scrim {
   position: absolute;
-  inset: 0 0 -24px;
+  inset: 0 0 -16px;
   pointer-events: none;
   background:
     radial-gradient(70% 34% at 50% 74%, rgb(8 8 17 / 0.94), rgb(8 8 17 / 0.78) 55%, transparent),
@@ -44,90 +53,66 @@
 .brand strong { font: 700 clamp(24px, 7.3vw, 28px) / 1 var(--font-space-mono); }
 .brand p span { font-size: 15px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 
-/* ── Tiles ── */
-.tiles { position: relative; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 12px; }
-.tile {
-  --tone: #0ea5e9;
-  position: relative;
-  height: 150px;
-  overflow: hidden;
-  border-radius: 14px;
-  border: 1px solid color-mix(in srgb, var(--tone) 32%, transparent);
-  background: radial-gradient(90% 70% at 50% 25%, color-mix(in srgb, var(--tone) 20%, transparent), transparent), #10101b;
-  box-shadow: 0 0 18px color-mix(in srgb, var(--tone) 12%, transparent);
-  transition: transform 150ms ease;
-}
-.tile:active, .stats:active { transform: scale(0.97); }
-.tile:focus-visible, .stats:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-.amber { --tone: #fbbf24; }
-.cyan { --tone: #22d3ee; }
-.pink { --tone: #f472b6; }
-
-.fan { position: absolute; inset: 10px 0 auto; height: 100px; }
-.fan img {
-  position: absolute;
-  top: 2px;
-  left: 50%;
-  width: 62px;
-  height: 93px;
-  margin-left: -31px;
-  object-fit: cover;
-  border-radius: 6px;
-  border: 1px solid rgb(255 255 255 / 0.09);
-  box-shadow: 0 8px 18px rgb(0 0 0 / 0.6);
-}
-.fan img:nth-last-of-type(2) { transform: translate(40px, 5px) rotate(10deg); }
-.fan img:nth-last-of-type(3) { transform: translate(-40px, 5px) rotate(-10deg); }
-
-.label {
-  position: absolute;
-  inset: auto 0 0;
-  padding: 16px 10px 8px;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  background: linear-gradient(to bottom, transparent, rgb(8 8 17 / 0.94) 42%);
-}
-.label b, .stats b { font: 600 12px var(--font-orbitron); letter-spacing: 0.04em; text-transform: uppercase; color: var(--tone); }
-.label small { font: 400 11px var(--font-space-mono); color: var(--muted); }
-
-/* Discover is films not seen yet, so its posters stay veiled. */
-.pink .fan img { filter: blur(2px) brightness(0.5) saturate(1.3); }
-.radar {
-  position: absolute;
-  inset: calc(50% - 27px) auto auto calc(50% - 27px);
-  width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  border: 1px solid rgb(244 114 182 / 0.7);
-  background: rgb(8 8 17 / 0.55);
-  box-shadow: 0 0 16px rgb(244 114 182 / 0.4);
-}
-.radar::before, .radar::after { content: ""; position: absolute; border-radius: 50%; }
-.radar::before { inset: 0; background: conic-gradient(transparent 250deg, rgb(244 114 182 / 0.75)); animation: sweep 5s linear infinite; }
-.radar::after { inset: 16px; border: 1px solid rgb(244 114 182 / 0.7); }
-@keyframes sweep { to { transform: rotate(360deg); } }
-
-.stats {
-  --tone: #2dd4bf;
-  grid-column: 1 / -1;
+/* ── Bars ── */
+.bars { position: relative; display: grid; gap: 8px; padding: 12px 20px; }
+.bar {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 50px;
-  padding: 0 12px;
+  height: 52px;
+  padding: 0 16px 0 10px;
   border-radius: 14px;
-  border: 1px solid rgb(45 212 191 / 0.28);
-  background: rgb(45 212 191 / 0.06);
+  border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 14%, #0b0b14), #0b0b14 70%);
   transition: transform 150ms ease;
 }
-.bars { display: flex; align-items: flex-end; gap: 3px; height: 22px; }
-.bars i { width: 5px; background: var(--tone); border-radius: 2px 2px 0 0; }
-.genre { flex: 1; text-align: right; font-size: 14px; font-weight: 600; color: var(--muted); }
-.genre em { font: 400 12px var(--font-space-mono); color: #e8e4dc; }
+.bar:active { transform: scale(0.97); }
+.bar:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.bar b { font: 600 13px var(--font-orbitron); letter-spacing: 0.05em; text-transform: uppercase; color: var(--tone); }
+.bar > span { flex: 1; text-align: right; font-size: 14px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.blueBar { --tone: #38bdf8; }
+.amberBar { --tone: #fbbf24; }
+.cyanBar { --tone: #22d3ee; }
+.pinkBar { --tone: #f472b6; }
+.tealBar { --tone: #2dd4bf; }
+
+/* ── The small animations ── */
+.art { width: 38px; height: 38px; flex: none; overflow: visible; fill: var(--tone); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--tone) 45%, transparent)); }
+.art * { transform-box: fill-box; transform-origin: center; }
+.line { fill: none; stroke: var(--tone); stroke-width: 1.5; stroke-linecap: round; }
+
+.spine { opacity: 0.55; animation: pull 2.4s ease-in-out infinite; }
+@keyframes pull { 0%, 40%, 100% { transform: none; opacity: 0.55; } 18% { transform: translateY(-6px); opacity: 1; } }
+
+.star { animation: beat 2.4s ease-in-out infinite; }
+@keyframes beat { 0%, 60%, 100% { transform: none; } 15% { transform: scale(1.18) rotate(8deg); } 30% { transform: scale(0.96); } }
+.ring { fill: none; stroke: var(--tone); stroke-width: 1.5; opacity: 0; animation: ring 2.4s ease-out infinite; }
+@keyframes ring { 0%, 12% { transform: scale(0.7); opacity: 0; } 20% { opacity: 0.8; } 65%, 100% { transform: scale(1.7); opacity: 0; } }
+.spark { opacity: 0; animation: spark 2.4s ease-in-out infinite; }
+@keyframes spark { 0%, 50%, 100% { transform: scale(0); opacity: 0; } 25% { transform: scale(1.3); opacity: 1; } }
+
+.card { animation: queue 4.8s ease-in-out infinite; }
+.card rect { fill: #0b0b14; stroke: var(--tone); stroke-width: 1.5; }
+@keyframes queue {
+  0% { transform: translate(8px, -4px) scale(0.84); opacity: 0; }
+  8%, 30% { transform: translate(8px, -4px) scale(0.84); opacity: 0.4; }
+  40%, 63% { transform: none; opacity: 1; }
+  78%, 100% { transform: translate(-14px, 3px) rotate(-14deg); opacity: 0; }
+}
+
+.sweep { animation: sweep 4s linear infinite; }
+.art .sweep { transform-box: view-box; }
+.sweep path { opacity: 0.6; }
+@keyframes sweep { to { transform: rotate(360deg); } }
+.blip { opacity: 0.15; animation: blip 4s ease-out infinite; }
+@keyframes blip { 0% { opacity: 1; transform: scale(1.6); } 45%, 100% { opacity: 0.15; transform: none; } }
+
+.art .level { transform-origin: bottom; animation: level 2.8s ease-in-out infinite alternate; }
+@keyframes level { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .column, .radar::before { animation: none; }
+  .column, .art * { animation: none; }
   .column:nth-child(even) { transform: translateY(-70px); }
-  .tile, .stats { transition: none; }
+  .card:not(:last-child) { transform: translate(6px, -4px); opacity: 0.4; }
+  .bar { transition: none; }
 }
