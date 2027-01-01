@@ -42,6 +42,6 @@ describe("watchlist on a phone", () => {
     render(<WatchlistPage />);
     fireEvent.click(screen.getByRole("button", { name: /Rewatch/ }));
     fireEvent.click(screen.getByRole("button", { name: "Dark" }));
-    expect(screen.getByText("Your Rating")).toBeInTheDocument();
+    expect(screen.getByText("Your rating")).toBeInTheDocument();
   });
 });

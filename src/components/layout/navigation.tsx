@@ -67,8 +67,8 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-      <div className="border-t border-border-glow bg-[#0a0a0e]">
-        <div className="flex items-center justify-around px-1 py-1.5">
+      <div className="border-t border-white/15 bg-[#15151f] shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
+        <div className="grid grid-cols-6 py-1">
           {mobileNavItems.map((item) => {
             const isHome = item.href === "/";
             const isLibrary = item.href === "/?view=library";
@@ -97,21 +97,13 @@ export function BottomNav() {
                     router.push("/", { scroll: false });
                   }
                 }}
-                className={`flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-all duration-200 ${
-                  isActive
-                    ? iconColor
-                    : "text-[#5c5954] hover:text-[#9a968e]"
-                }`}
+                aria-current={isActive ? "page" : undefined}
+                className={`flex min-w-0 flex-col items-center gap-1 py-0.5 transition-colors duration-200 ${isActive ? iconColor : "text-[#b9b6c3]"}`}
               >
-                <item.icon
-                  size={22}
-                  className={iconGlow}
-                />
-                <span
-                  className={`font-display text-[8px] uppercase tracking-wider ${
-                    isActive ? iconColor : ""
-                  }`}
-                >
+                <span className={`grid h-7 w-12 place-items-center rounded-full transition-all duration-200 ${isActive ? "bg-current/20 shadow-[0_0_14px_-2px_currentColor]" : ""}`}>
+                  <item.icon size={21} className={iconGlow} />
+                </span>
+                <span className={`font-display text-[8px] uppercase tracking-tighter ${isActive ? "font-bold" : "font-medium"}`}>
                   {item.label}
                 </span>
               </Link>

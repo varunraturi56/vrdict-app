@@ -8,6 +8,7 @@ import Image from "next/image";
 import { Star, Search, ChevronDown } from "lucide-react";
 import { MobileDropdown } from "@/components/ui/mobile-dropdown";
 import { MobilePosterGrid } from "@/components/ui/mobile-poster-grid";
+import { MobileHero } from "@/components/ui/mobile-hero";
 import { useEntries } from "@/lib/entries-context";
 import { posterUrl, genreMatchesFilter } from "@/lib/tmdb";
 import { EntryDetailModal } from "@/components/entry-detail-modal";
@@ -371,50 +372,13 @@ function FavouritesContent() {
       <div className="lg:hidden flex flex-col flex-1 min-h-0">
         {/* Hero banner */}
         {heroEntry && (
-          <div
-            className="relative mb-2 cursor-pointer animate-fade-up flex-shrink-0"
-            onClick={() => setSelectedEntry(heroEntry)}
-          >
-            <div
-              className="absolute inset-0 -mx-4"
-              style={{
-                backgroundImage: `url(${posterUrl(heroEntry.poster, "small")})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center 20%",
-                filter: "brightness(0.15) saturate(1.4) blur(40px)",
-                transform: "scale(1.1)",
-                willChange: "transform",
-                maskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
-                WebkitMaskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
-              }}
-            />
-            <div className="relative z-[1] flex items-center gap-4 py-2.5">
-              <img
-                src={posterUrl(heroEntry.poster, "small")}
-                alt={heroEntry.title}
-                className="w-[60px] h-[90px] rounded-[8px] object-cover shadow-[0_6px_30px_rgba(0,0,0,0.5)] flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="text-[8px] uppercase tracking-[2px] font-semibold mb-0.5 text-[#ffb800]">
-                  Your Favourite
-                </p>
-                <h2 className="font-display text-base font-medium text-[#e8e4dc] tracking-wide mb-0.5 truncate">
-                  {heroEntry.title}
-                </h2>
-                <div className="flex items-center gap-2">
-                  <span className="font-mono-stats text-sm font-bold" style={{ color: "#ffb800" }}>
-                    {Number(heroEntry.my_rating).toFixed(0)}/10
-                  </span>
-                  <span className="font-mono-stats text-xs text-[#5c5954]">
-                    {heroEntry.year}
-                  </span>
-                  <span className="text-xs text-[#5c5954] truncate">
-                    {heroEntry.genres?.slice(0, 3).join(", ")}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <MobileHero
+            item={heroEntry}
+            eyebrow="Your favourite"
+            rgb="251,191,36"
+            onSelect={() => setSelectedEntry(heroEntry)}
+            facts={<><b>{Number(heroEntry.my_rating)}/10</b> {heroEntry.year} <span>{heroEntry.genres?.slice(0, 2).join(", ")}</span></>}
+          />
         )}
 
         {/* Mobile: Movies/TV tabs */}

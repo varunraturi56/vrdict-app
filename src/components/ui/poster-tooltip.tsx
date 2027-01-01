@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { posterUrl } from "@/lib/tmdb";
 import type { Entry } from "@/lib/types";
 
 interface PosterTooltipProps {

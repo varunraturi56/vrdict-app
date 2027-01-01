@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from "react";
 
-const ROTATION_INTERVAL_MS = 5000;
+export const ROTATION_INTERVAL_MS = 5000;
 
 /**
  * Auto-rotates a "hero" entry from a list of candidates.
@@ -16,9 +16,11 @@ export function useHeroRotation<T>(
 
   const pickHero = useCallback(() => {
     const pool = filter ? candidates.filter(filter) : candidates;
-    if (pool.length > 0) {
-      setHeroEntry(pool[Math.floor(Math.random() * pool.length)]);
-    }
+    if (pool.length === 0) return;
+    setHeroEntry((shown) => {
+      const others = pool.length > 1 ? pool.filter((item) => item !== shown) : pool;
+      return others[Math.floor(Math.random() * others.length)];
+    });
   }, [candidates, filter]);
 
   useEffect(() => {

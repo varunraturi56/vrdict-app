@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { Bookmark, Search, ChevronDown, X, Plus, Star, RotateCcw, SlidersHorizontal } from "lucide-react";
 import { MobileDropdown } from "@/components/ui/mobile-dropdown";
 import { MobilePosterGrid } from "@/components/ui/mobile-poster-grid";
+import { MobileHero } from "@/components/ui/mobile-hero";
 import { createClient } from "@/lib/supabase/client";
 import { useWatchlist } from "@/lib/watchlist-context";
 import { useEntries } from "@/lib/entries-context";
@@ -23,6 +24,7 @@ import { PAGE_GLOWS } from "@/lib/ambient-colors";
 import { useHeroRotation } from "@/hooks/use-hero-rotation";
 import { usePagination } from "@/hooks/use-pagination";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { TitleSheet, dangerAction, primaryAction } from "@/components/title-sheet";
 import { EntryDetailModal } from "@/components/entry-detail-modal";
 
 const SORT_OPTIONS = [
@@ -532,46 +534,13 @@ function WatchlistContent() {
       <div className="lg:hidden flex flex-col flex-1 min-h-0">
         {/* Hero banner */}
         {heroEntry && (
-          <div className="relative mb-2 animate-fade-up flex-shrink-0">
-            <div
-              className="absolute inset-0 -mx-4"
-              style={{
-                backgroundImage: `url(${posterUrl(heroEntry.poster, "small")})`,
-                backgroundSize: "cover",
-                backgroundPosition: "center 20%",
-                filter: "brightness(0.15) saturate(1.4) blur(40px)",
-                transform: "scale(1.1)",
-                willChange: "transform",
-                maskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
-                WebkitMaskImage: "linear-gradient(to bottom, black 30%, transparent 100%)",
-              }}
-            />
-            <div className="relative z-[1] flex items-center gap-4 py-2.5">
-              <img
-                src={posterUrl(heroEntry.poster, "small")}
-                alt={heroEntry.title}
-                className="w-[60px] h-[90px] rounded-[8px] object-cover shadow-[0_6px_30px_rgba(0,0,0,0.5)] flex-shrink-0"
-              />
-              <div className="min-w-0">
-                <p className="text-[8px] uppercase tracking-[2px] font-semibold mb-0.5 text-[#b026ff]">
-                  On Your Watchlist
-                </p>
-                <h2 className="font-display text-base font-medium text-[#e8e4dc] tracking-wide mb-0.5 truncate">
-                  {heroEntry.title}
-                </h2>
-                <div className="flex items-center gap-2">
-                  {heroEntry.tmdb_rating && (
-                    <span className="font-mono-stats text-sm font-bold" style={{ color: "#b026ff" }}>
-                      TMDB {heroEntry.tmdb_rating}
-                    </span>
-                  )}
-                  <span className="font-mono-stats text-xs text-[#5c5954]">
-                    {heroEntry.year}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
+          <MobileHero
+            item={heroEntry}
+            eyebrow="On your watchlist"
+            rgb="167,139,250"
+            onSelect={() => setSelectedItem(heroEntry)}
+            facts={<>{heroEntry.tmdb_rating && <b>TMDB {Number(heroEntry.tmdb_rating).toFixed(1)}</b>} {heroEntry.year} <span>{heroEntry.genres?.slice(0, 2).join(", ")}</span></>}
+          />
         )}
 
         {/* Mobile: Movies/TV/Rewatch tabs */}
@@ -995,7 +964,7 @@ function WatchlistToolbar({
   );
 }
 
-/* ── Watchlist Detail Modal (matching compact Library style) ── */
+/* ── Watchlist Detail Modal ── */
 
 function WatchlistDetailModal({
   item, onClose, onMoveToLibrary, onRemove,
@@ -1006,64 +975,15 @@ function WatchlistDetailModal({
   onRemove: (id: string) => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lg:px-40 lg:py-16">
-      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-modal-backdrop" onClick={onClose} />
-      <div className="relative w-full max-w-lg lg:max-w-2xl rounded-xl border border-border-glow bg-[#0e0e14] animate-modal-enter">
-        <div className="h-px rounded-t-xl" style={{ background: "linear-gradient(90deg, transparent 5%, #b026ff 30%, #0ea5e9 70%, transparent 95%)" }} />
-        <button onClick={onClose} className="absolute top-2.5 right-2.5 z-10 p-1 rounded-lg bg-bg-deep/50 text-[#5c5954] hover:text-[#e8e4dc] transition-colors text-xs">✕</button>
-
-        <div className="p-3">
-          {/* Top: poster + info */}
-          <div className="flex gap-3 mb-2">
-            <div className="flex-shrink-0 w-16 lg:w-20 rounded-md overflow-hidden bg-bg-deep">
-              {item.poster ? (
-                <img src={posterUrl(item.poster, "medium")} alt={item.title} className="w-full aspect-[2/3] object-cover" />
-              ) : (
-                <div className="w-full aspect-[2/3] flex items-center justify-center text-[#5c5954] text-[9px]">No poster</div>
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className={`inline-block px-1.5 py-px rounded text-[8px] font-display uppercase tracking-wider mb-0.5 ${item.media_type === "movie" ? "bg-vr-blue/15 text-vr-blue" : "bg-vr-violet/15 text-vr-violet"}`}>
-                {item.media_type === "movie" ? "Film" : "TV"}
-              </span>
-              <h2 className="font-display text-sm font-medium text-[#e8e4dc] tracking-wide leading-tight">{item.title}</h2>
-              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-[10px]">
-                <span className="font-mono-stats text-[#5c5954]">{item.year}</span>
-                {item.media_type === "movie" && item.runtime ? (<><span className="text-[#5c5954]">·</span><span className="font-mono-stats text-[#5c5954]">{item.runtime}m</span></>) : null}
-                {item.media_type === "tv" && item.seasons > 0 && (<><span className="text-[#5c5954]">·</span><span className="font-mono-stats text-[#5c5954]">{item.seasons}S·{item.episodes}E</span></>)}
-                {item.tmdb_rating && (<><span className="text-[#5c5954]">·</span><span className="font-mono-stats text-vr-blue/70">TMDB {Number(item.tmdb_rating).toFixed(1)}</span></>)}
-                {item.imdb_id && (
-                  <a href={`https://www.imdb.com/title/${item.imdb_id}`} target="_blank" rel="noopener noreferrer" className="text-vr-blue/50 hover:text-vr-blue transition-colors">IMDb ↗</a>
-                )}
-              </div>
-              <div className="flex flex-wrap gap-1 mt-1">
-                {item.genres?.slice(0, 4).map((g) => (
-                  <span key={g} className="px-1.5 py-px rounded-full text-[8px] font-display uppercase tracking-wider border border-border-glow text-[#9a968e]">{g}</span>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {item.overview && <p className="text-[10px] text-[#9a968e] font-body leading-relaxed mb-2 line-clamp-3">{item.overview}</p>}
-          <div className="divider-gradient mb-2" />
-
-          {/* Actions */}
-          <div className="flex items-center gap-2 pt-1">
-            <button
-              onClick={() => onMoveToLibrary(item)}
-              className="flex-1 h-8 rounded-md font-display text-[9px] uppercase tracking-wider text-vr-blue border border-vr-blue/25 bg-vr-blue/10 hover:bg-vr-blue/20 transition-all"
-            >
-              Watched — Add to Library
-            </button>
-            <button
-              onClick={() => onRemove(item.id)}
-              className="h-8 px-3 rounded-md font-display text-[9px] uppercase tracking-wider text-red-400/70 border border-red-500/15 hover:bg-red-500/10 transition-all"
-            >
-              Remove
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <TitleSheet
+      facts={item}
+      onClose={onClose}
+      actions={
+        <>
+          <button onClick={() => onRemove(item.id)} className={dangerAction}>Remove</button>
+          <button onClick={() => onMoveToLibrary(item)} className={primaryAction}>Watched, Add to Library</button>
+        </>
+      }
+    />
   );
 }

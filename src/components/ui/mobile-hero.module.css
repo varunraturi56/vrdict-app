@@ -1,0 +1,61 @@
+.banner {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 122px;
+  flex-shrink: 0;
+  margin: 8px 0 12px;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 16px;
+  border: 1px solid rgba(var(--rgb), 0.35);
+  background: #0e0e14;
+  box-shadow: 0 6px 24px rgba(var(--rgb), 0.16);
+}
+.banner:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
+.slide { position: absolute; inset: 0; animation: arrive 650ms 180ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.leaving { animation: leave 260ms ease-in both; }
+@keyframes arrive { from { opacity: 0; transform: translateX(60%); } }
+@keyframes leave { to { opacity: 0; transform: translateX(-60%); } }
+
+/* The film's own colours, under a wash of the screen's accent. */
+.backdrop { position: absolute; inset: -24px; background-size: cover; background-position: center 25%; filter: blur(16px) saturate(1.5) brightness(0.6); }
+.slide::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(8 8 14 / 0.35), rgb(8 8 14 / 0.72) 45%, rgba(var(--rgb), 0.3));
+}
+
+.content { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; height: 100%; padding: 0 14px; }
+.poster { width: 64px; height: 96px; flex: none; object-fit: cover; border-radius: 8px; box-shadow: 0 6px 20px rgb(0 0 0 / 0.6); }
+.text { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; color: rgb(var(--rgb)); filter: brightness(1.35); }
+.title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 600 17px / 1.25 var(--font-orbitron);
+  color: #fff;
+}
+.facts { display: flex; align-items: baseline; gap: 8px; overflow: hidden; white-space: nowrap; font-size: 13px; color: #cfcbd6; }
+.facts b { font: 700 14px var(--font-space-mono); color: #fff; }
+
+/* Fills while this title is on show, so it is plain that another is coming. */
+.timer {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  height: 3px;
+  background: rgb(var(--rgb));
+  transform-origin: left;
+  animation: fill linear both;
+}
+@keyframes fill { from { transform: scaleX(0); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .slide, .timer { animation: none; }
+  .leaving, .timer { display: none; }
+}
