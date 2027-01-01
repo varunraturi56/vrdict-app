@@ -39,6 +39,18 @@ export function EntriesProvider({
   const [loading, setLoading] = useState(initialEntries === null);
   const [error, setError] = useState<string | null>(null);
 
+  // This provider stays mounted from the login page onwards, so take the server's data whenever it
+  // changes. Otherwise signing in keeps the empty list that was fetched while signed out.
+  const [serverData, setServerData] = useState(initialEntries);
+  if (serverData !== initialEntries) {
+    setServerData(initialEntries);
+    if (initialEntries !== null) {
+      setEntries(initialEntries);
+      setLoading(false);
+      setError(null);
+    }
+  }
+
   const fetchEntries = useCallback(async () => {
     try {
       setLoading(true);

@@ -33,6 +33,18 @@ export function WatchlistProvider({
   const [loading, setLoading] = useState(initialItems === null);
   const [error, setError] = useState<string | null>(null);
 
+  // This provider stays mounted from the login page onwards, so take the server's data whenever it
+  // changes. Otherwise signing in keeps the empty list that was fetched while signed out.
+  const [serverData, setServerData] = useState(initialItems);
+  if (serverData !== initialItems) {
+    setServerData(initialItems);
+    if (initialItems !== null) {
+      setItems(initialItems);
+      setLoading(false);
+      setError(null);
+    }
+  }
+
   const fetchItems = useCallback(async () => {
     try {
       const supabase = createClient();
