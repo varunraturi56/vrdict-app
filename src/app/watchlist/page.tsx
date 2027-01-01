@@ -617,7 +617,7 @@ function WatchlistContent() {
 
         {/* Mobile poster grid */}
         {(showRewatch ? filteredRewatchItems : filteredItems).length > 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pb-20">
+          <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto pb-20">
             {showRewatch
               ? <MobilePosterGrid items={filteredRewatchItems} onSelect={setSelectedRewatchEntry} />
               : <MobilePosterGrid items={filteredItems} onSelect={setSelectedItem} />}

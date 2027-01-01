@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { posterUrl } from "@/lib/tmdb";
+import { DepthGrid, DepthPoster } from "./depth-grid";
 
 interface PosterItem {
   id: string;
@@ -16,16 +17,17 @@ export function MobilePosterGrid<T extends PosterItem>({
   starred?: (item: T) => boolean;
 }) {
   return (
-    <div className="poster-grid grid grid-cols-3 sm:grid-cols-4 gap-0.5">
+    <DepthGrid items={items}>
       {items.map((item, i) => (
         <button
           key={item.id}
           type="button"
           aria-label={item.title}
-          className="poster-card relative block w-full overflow-hidden bg-bg-deep cursor-pointer animate-slide-in"
-          style={{ animationDelay: `${Math.min(i * 30, 400)}ms`, border: "1px solid rgba(255,255,255,0.05)" }}
+          className="block w-full cursor-pointer animate-slide-in"
+          style={{ animationDelay: `${Math.min(i * 30, 400)}ms` }}
           onClick={() => onSelect(item)}
         >
+          <DepthPoster>
           <div className="aspect-[2/3] relative">
             {item.poster ? (
               <Image
@@ -42,8 +44,9 @@ export function MobilePosterGrid<T extends PosterItem>({
             )}
           </div>
           {starred?.(item) && <div className="absolute top-0.5 left-0.5 text-[8px] drop-shadow-lg">⭐</div>}
+          </DepthPoster>
         </button>
       ))}
-    </div>
+    </DepthGrid>
   );
 }

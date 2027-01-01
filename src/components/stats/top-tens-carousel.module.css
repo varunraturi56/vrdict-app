@@ -1,0 +1,73 @@
+.empty { position: relative; padding: 26vh 20px; text-align: center; font-size: 18px; font-weight: 600; color: var(--soft); }
+
+/* The front poster's own colours, behind everything from the very top, fading into the page. */
+.glow { position: absolute; inset: 0 0 auto; height: 620px; overflow: hidden; pointer-events: none; mask-image: linear-gradient(transparent, #000 56px, #000 55%, transparent); }
+.glow div { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(38px) saturate(1.8) brightness(0.45); animation: appear 900ms ease both; }
+@keyframes appear { from { opacity: 0; } }
+
+.kinds { position: relative; z-index: 3; display: grid; grid-template-columns: 1fr 1fr; width: 230px; margin: 10px auto 0; }
+.kinds button { min-height: 44px; font-size: 17px; font-weight: 600; color: var(--soft); text-shadow: 0 1px 6px #000; }
+.kinds button[aria-pressed="true"] { color: #fff; background: linear-gradient(#fbbf24, #fbbf24) center bottom 6px / 44px 3px no-repeat; }
+
+.stage {
+  --w: clamp(164px, min(50vw, 26vh), 214px);
+  position: relative;
+  height: calc(var(--w) * 1.5 + 44px);
+  perspective: 900px;
+  overflow: hidden;
+  isolation: isolate;
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.stage:focus-visible { outline: 2px solid #fbbf24; outline-offset: -2px; }
+.card {
+  position: absolute;
+  left: calc(50% - var(--w) / 2);
+  top: 18px;
+  width: var(--w);
+  height: calc(var(--w) * 1.5);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--raise);
+  box-shadow: 0 18px 34px rgb(0 0 0 / 0.7);
+  transition: transform 600ms cubic-bezier(0.2, 0.75, 0.2, 1), opacity 600ms;
+}
+.card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.card span { display: grid; place-items: center; height: 100%; padding: 12px; text-align: center; font-size: 18px; font-weight: 600; }
+.card::after { content: ""; position: absolute; inset: 0; background: #08080a; opacity: var(--shade, 0); transition: opacity 600ms; }
+.card[data-front] { box-shadow: 0 18px 34px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(251 191 36 / 0.65), 0 0 34px rgb(251 191 36 / 0.28); }
+.stage[data-dragging] .card, .stage[data-dragging] .card::after { transition: none; }
+
+.now { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; max-width: 360px; min-height: 104px; margin: 0 auto; padding: 0 16px; text-shadow: 0 2px 10px #000; animation: lift 420ms ease-out; }
+@keyframes lift { from { opacity: 0; transform: translateY(8px); } }
+.now > b { min-width: 1.45em; text-align: center; font: 600 clamp(56px, 17vw, 72px) / 1 var(--font-orbitron); color: #fbbf24; text-shadow: 0 0 10px rgb(251 191 36 / 0.7), 0 0 30px rgb(251 191 36 / 0.4); }
+.now h2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 22px; font-weight: 600; line-height: 1.1; color: #fff; }
+.now p { margin-top: 2px; font-size: 15px; font-weight: 600; color: var(--soft); }
+.now strong { margin-right: 6px; font: 700 22px var(--font-space-mono); color: #fff; }
+
+.controls { position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; }
+.controls button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--ink); }
+.controls button:active { background: rgb(255 255 255 / 0.1); }
+.timer { width: 56px; height: 3px; border-radius: 2px; overflow: hidden; background: rgb(255 255 255 / 0.2); }
+.timer i { display: block; height: 100%; background: #fbbf24; transform-origin: left; animation: fill 5s linear both; }
+@keyframes fill { from { transform: scaleX(0); } }
+
+.list { position: relative; padding: 18px 14px 0; }
+.list h3 { font: 600 14px var(--font-orbitron); letter-spacing: 0.06em; color: #fff; }
+.list > p { margin: 4px 0 10px; font-size: 15px; font-weight: 500; color: var(--soft); }
+.list ol { display: grid; gap: 6px; }
+.list button { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 70px; padding: 4px 12px 4px 6px; border-radius: 14px; border: 1px solid transparent; background: #0e0e14; text-align: left; }
+.list button > b { text-align: center; font: 600 17px var(--font-orbitron); color: var(--soft); }
+.list img, .list i { width: 40px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--raise); }
+.list span { font-size: 16px; font-weight: 600; line-height: 1.15; color: #fff; }
+.list small { display: block; margin-top: 2px; font-size: 13px; color: var(--soft); }
+.list strong { font: 700 15px var(--font-space-mono); color: #fff; }
+.list button[aria-current] { border-color: rgb(251 191 36 / 0.7); }
+.list button[aria-current] > b { color: #fbbf24; }
+
+/* With motion turned off nothing moves on by itself: the timer never runs, so it never ends. */
+@media (prefers-reduced-motion: reduce) {
+  .glow div, .now, .timer i { animation: none; }
+  .card, .card::after { transition: none; }
+}

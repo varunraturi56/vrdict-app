@@ -67,7 +67,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-50 lg:hidden">
-      <div className="border-t border-white/15 bg-[#15151f] shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
+      <div className="border-t border-white/15 bg-[#15151f] pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.6)]">
         <div className="grid grid-cols-6 py-1">
           {mobileNavItems.map((item) => {
             const isHome = item.href === "/";

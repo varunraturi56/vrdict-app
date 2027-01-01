@@ -17,7 +17,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
     <>
       <Suspense><TopNav /></Suspense>
       <main
-        className={`lg:pt-[52px] ${
+        className={`pt-[env(safe-area-inset-top)] lg:pt-[52px] ${
           isTvLayoutPage
             ? "h-[100dvh] overflow-hidden flex flex-col lg:h-screen"
             : "pb-20 lg:pb-0 flex-1"

@@ -29,6 +29,8 @@ export const viewport: Viewport = {
   themeColor: "#080811",
   width: "device-width",
   initialScale: 1,
+  // Full screen also uses the strip beside the camera; AppShell and BottomNav keep clear of it.
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {

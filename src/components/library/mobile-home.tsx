@@ -1,6 +1,6 @@
 "use client";
 
-import { memo, useMemo, useState, type ReactNode } from "react";
+import { memo, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useWatchlist } from "@/lib/watchlist-context";
 import { normalizeGenres, posterUrl } from "@/lib/tmdb";
@@ -9,6 +9,8 @@ import styles from "./mobile-home.module.css";
 
 const COLUMNS = 4;
 const PER_COLUMN = 7;
+/** The most the wall turns towards a finger, in degrees. */
+const WALL_TURN = 4;
 
 interface HasPoster {
   id: string;
@@ -47,12 +49,23 @@ export const MobileHome = memo(function MobileHome({ entries }: { entries: Entry
     };
   }, [entries, today]);
 
+  const wall = useRef<HTMLDivElement>(null);
+  const turn = (across: number, up: number) => {
+    wall.current?.style.setProperty("--turn", `${across * WALL_TURN}deg`);
+    wall.current?.style.setProperty("--nod", `${up * WALL_TURN}deg`);
+  };
+  const lean = (event: PointerEvent<HTMLElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    turn(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2);
+  };
+  const level = () => turn(0, 0);
+
   return (
     <div className={styles.screen}>
-      <header className={styles.hero}>
+      <header className={styles.hero} onPointerDown={lean} onPointerMove={lean} onPointerUp={level} onPointerCancel={level} onPointerLeave={level}>
         {columns.length > 0 && (
           <div className={styles.wall} aria-hidden="true">
-            <div className={styles.tilt} data-testid="poster-wall">
+            <div ref={wall} className={styles.tilt} data-testid="poster-wall">
               {columns.map((column, i) => (
                 <div key={i} className={styles.column}>
                   {[...column, ...column].map((poster, j) => (
@@ -66,7 +79,6 @@ export const MobileHome = memo(function MobileHome({ entries }: { entries: Entry
         <div className={styles.scrim} />
         <div className={styles.brand}>
           <h1><span className={styles.blue}>VR</span><span className={styles.violet}>dict</span></h1>
-          <p><strong>{entries.length}</strong> <span>titles</span></p>
         </div>
       </header>
 

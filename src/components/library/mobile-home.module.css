@@ -13,11 +13,12 @@
 }
 
 /* ── Poster wall ── */
-.hero { position: relative; flex: 1 0 210px; }
+.hero { position: relative; flex: 1 0 210px; touch-action: pan-y; }
 .wall {
   position: absolute;
   inset: 0 0 -16px;
   overflow: hidden;
+  perspective: 800px;
   mask-image: linear-gradient(to bottom, transparent, #000 48px, #000 55%, transparent);
 }
 /* Tilting leans the columns sideways by about 25px at the top and bottom, so the side margins leave
@@ -28,11 +29,18 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  transform: rotate(-6deg);
+  transform: rotateX(var(--nod, 0deg)) rotateY(var(--turn, 0deg)) rotate(-6deg);
+  transform-style: preserve-3d;
+  transition: transform 500ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-.column { height: max-content; animation: drift 70s linear infinite; will-change: transform; }
+.column { height: max-content; animation: drift 70s linear infinite; will-change: transform; translate: 0 0 var(--depth); }
 .column:nth-child(even) { animation-direction: reverse; animation-duration: 85s; }
 .column:nth-child(3) { animation-duration: 100s; }
+/* Nearer and further columns. Kept apart from the drift, which animates transform. */
+.column:nth-child(1) { --depth: -60px; }
+.column:nth-child(2) { --depth: 0px; }
+.column:nth-child(3) { --depth: -110px; }
+.column:nth-child(4) { --depth: -25px; }
 .column img { display: block; width: 100%; aspect-ratio: 2 / 3; margin-bottom: 8px; object-fit: cover; border-radius: 6px; background: #10101b; }
 /* Each column holds its posters twice, so halfway is where it started. */
 @keyframes drift { to { transform: translateY(-50%); } }
@@ -45,13 +53,14 @@
     radial-gradient(70% 34% at 50% 74%, rgb(8 8 17 / 0.94), rgb(8 8 17 / 0.78) 55%, transparent),
     linear-gradient(to bottom, rgb(8 8 17 / 0.35), rgb(8 8 17 / 0.12) 35%, rgb(8 8 17 / 0.75) 75%, transparent);
 }
-.brand { position: absolute; inset: auto 0 14px; text-align: center; text-shadow: 0 2px 12px #000; }
+.brand { position: absolute; inset: auto 0 22px; text-align: center; text-shadow: 0 2px 12px #000; }
 .brand h1 { font: 700 clamp(32px, 10.4vw, 40px) / 1 var(--font-orbitron); letter-spacing: 0.06em; }
-.blue { color: #0ea5e9; text-shadow: 0 0 8px rgb(14 165 233 / 0.65), 0 0 24px rgb(14 165 233 / 0.35); }
+.blue { color: #0ea5e9; text-shadow: 0 0 8px rgb(14 165 233 / 0.65), 0 0 24px rgb(14 165 233 / 0.35); animation: shift 9s ease-in-out infinite; }
+@keyframes shift {
+  33% { color: #2dd4bf; text-shadow: 0 0 8px rgb(45 212 191 / 0.65), 0 0 24px rgb(45 212 191 / 0.35); }
+  66% { color: #f472b6; text-shadow: 0 0 8px rgb(244 114 182 / 0.65), 0 0 24px rgb(244 114 182 / 0.35); }
+}
 .violet { color: #a78bfa; text-shadow: 0 0 8px rgb(167 139 250 / 0.6), 0 0 24px rgb(167 139 250 / 0.3); }
-.brand p { margin-top: 10px; }
-.brand strong { font: 700 clamp(24px, 7.3vw, 28px) / 1 var(--font-space-mono); }
-.brand p span { font-size: 15px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 
 /* ── Bars ── */
 .bars { position: relative; display: grid; gap: 8px; padding: 12px 20px; }
@@ -111,8 +120,9 @@
 @keyframes level { from { transform: scaleY(0.3); } to { transform: scaleY(1); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .column, .art * { animation: none; }
+  .column, .art *, .blue { animation: none; }
   .column:nth-child(even) { transform: translateY(-70px); }
   .card:not(:last-child) { transform: translate(6px, -4px); opacity: 0.4; }
-  .bar { transition: none; }
+  .bar, .tilt { transition: none; }
+  .tilt { transform: rotate(-6deg); }
 }

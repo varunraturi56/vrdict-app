@@ -12,9 +12,10 @@ import {
 } from "recharts";
 import { createClient } from "@/lib/supabase/client";
 import { useEntries } from "@/lib/entries-context";
-import { meanRating } from "@/lib/stats-helpers";
+import { meanRating, topTen, watchMinutes } from "@/lib/stats-helpers";
 import { posterUrl, normalizeGenres, genreMatchesFilter } from "@/lib/tmdb";
 import type { Entry } from "@/lib/types";
+import { PhoneStats } from "@/components/stats/phone-stats";
 import { TvFrame } from "@/components/ui/tv-frame";
 import { LedBars } from "@/components/ui/led-bar";
 import { PreviewBar } from "@/components/ui/preview-bar";
@@ -83,14 +84,8 @@ function StatsContent() {
   const movies = useMemo(() => entries.filter((e) => e.media_type === "movie"), [entries]);
   const tvShows = useMemo(() => entries.filter((e) => e.media_type === "tv"), [entries]);
 
-  const movieMin = useMemo(() => movies.reduce((s, e) => s + (e.runtime || 0), 0), [movies]);
-  const tvMin = useMemo(() => tvShows.reduce((s, e) => {
-    if (!e.seasons || !e.episodes) return s;
-    const epRuntime = e.runtime || 45;
-    const sw = e.seasons_watched > 0 ? e.seasons_watched : e.seasons;
-    const epsWatched = e.season_episode_counts?.length ? e.season_episode_counts.slice(0, sw).reduce((sum, c) => sum + c, 0) : Math.round((e.episodes / e.seasons) * sw);
-    return s + (epsWatched * epRuntime);
-  }, 0), [tvShows]);
+  const movieMin = useMemo(() => movies.reduce((s, e) => s + watchMinutes(e), 0), [movies]);
+  const tvMin = useMemo(() => tvShows.reduce((s, e) => s + watchMinutes(e), 0), [tvShows]);
 
   const filteredMin = mediaFilter === "movies" ? movieMin : mediaFilter === "tv" ? tvMin : movieMin + tvMin;
   const hrs = Math.round(filteredMin / 60);
@@ -121,13 +116,13 @@ function StatsContent() {
   collectionEntries.forEach((e) => { if (e.year) { const d = Math.floor(parseInt(e.year) / 10) * 10 + "s"; decadeCounts[d] = (decadeCounts[d] || 0) + 1; } });
   const decadeData = Object.entries(decadeCounts).sort((a, b) => a[0].localeCompare(b[0])).map(([decade, count]) => ({ decade, count }));
 
-  const topMovies = useMemo(() => [...movies].sort((a, b) => b.my_rating - a.my_rating).slice(0, 10), [movies]);
-  const topTv = useMemo(() => [...tvShows].sort((a, b) => b.my_rating - a.my_rating).slice(0, 10), [tvShows]);
+  const topMovies = useMemo(() => topTen(movies), [movies]);
+  const topTv = useMemo(() => topTen(tvShows), [tvShows]);
 
   const genreEntries = useMemo(() => {
     if (!genreModal) return [];
-    return entries.filter((e) => genreMatchesFilter(e.genres, genreModal)).sort((a, b) => b.my_rating - a.my_rating);
-  }, [genreModal, entries]);
+    return collectionEntries.filter((e) => genreMatchesFilter(e.genres, genreModal)).sort((a, b) => b.my_rating - a.my_rating);
+  }, [genreModal, collectionEntries]);
 
   const displayEntry = peekedEntry || topMovies[0] || entries[0] || null;
 
@@ -364,70 +359,9 @@ function StatsContent() {
 
       {/* ═══ MOBILE ═══ */}
       {isDesktop !== true && (
-      <div className="lg:hidden flex flex-col flex-1 min-h-0 overflow-y-auto pb-20 pt-3">
-        <div className="flex justify-center mb-3 flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <button onClick={() => navigate("visualise")} className={`px-5 py-1.5 rounded-[20px] text-xs font-display uppercase tracking-wider transition-all ${flow === "visualise" || flow === "category" ? "text-white bg-gradient-to-r from-teal-500 to-teal-600" : "text-[#5c5954]"}`}>Visualise</button>
-            <button onClick={() => navigate("top-tens")} className={`px-5 py-1.5 rounded-[20px] text-xs font-display uppercase tracking-wider transition-all ${flow === "top-tens" ? "text-white bg-gradient-to-r from-amber-500 to-amber-600" : "text-[#5c5954]"}`}>Top Tens</button>
-          </div>
-        </div>
-        {(flow === "visualise" || flow === "category") && (
-          <div className="space-y-3 px-1">
-            {/* Mobile media filter */}
-            <div className="flex justify-center gap-1.5">
-              {(["all", "movies", "tv"] as const).map((v) => (
-                <button key={v} onClick={() => setMediaFilter(v)} className={`px-3.5 py-1 rounded-full text-[10px] font-display uppercase tracking-wider transition-all ${mediaFilter === v ? "text-white bg-gradient-to-r from-teal-500 to-teal-600" : "text-[#5c5954] border border-border-glow"}`}>
-                  {v === "all" ? "All" : v === "movies" ? "Films" : "TV"}
-                </button>
-              ))}
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <MobileStatCard label="Total Watched" value={String(collectionEntries.length)} sub={`${movies.length} films · ${tvShows.length} shows`} />
-              <MobileStatCard label="Watch Time" value={timeUnit === "hours" ? `${hrs.toLocaleString()} hrs` : `${days} days`} sub="" />
-              <MobileStatCard label="Avg. Rating" value={`${avgRating} / 10`} sub="" />
-              <MobileStatCard label="Top Genre" value={topGenre?.name || "—"} sub={topGenre ? `${topGenre.value} titles` : ""} />
-            </div>
-            <MobileChartBox title="Genre Breakdown">
-              <div className="flex items-center gap-3">
-                <div className="shrink-0" style={{ width: 150, height: 150 }}>
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart><Pie data={genreData} cx="50%" cy="50%" innerRadius={35} outerRadius={60} dataKey="value" paddingAngle={2} stroke="none" cursor="pointer" onClick={(_, i) => setGenreModal(genreData[i]?.name || null)}>{genreData.map((_, i) => <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />)}</Pie><Tooltip contentStyle={ttStyle} itemStyle={ttItem} /></PieChart>
-                  </ResponsiveContainer>
-                </div>
-                <div className="flex flex-col gap-1.5 flex-1 min-w-0">
-                  {genreData.map((g, i) => (
-                    <div key={g.name} className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }} />
-                      <span className="font-display text-[9px] uppercase tracking-wider text-[#e8e4dc] truncate">{g.name}</span>
-                      <span className="font-mono-stats text-[8px] text-[#5c5954] ml-auto shrink-0">{g.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </MobileChartBox>
-            <MobileChartBox title="Rating Distribution">
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={ratingData} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}><CartesianGrid strokeDasharray="3 3" stroke="#1e1e26" /><XAxis dataKey="rating" tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} /><YAxis allowDecimals={false} tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} /><Tooltip contentStyle={ttStyle} itemStyle={ttItem} /><Bar dataKey="count" fill="#0ea5e9" radius={[4, 4, 0, 0]} maxBarSize={28} /></BarChart>
-              </ResponsiveContainer>
-            </MobileChartBox>
-            <MobileChartBox title="Your Rating vs TMDB">
-              <ResponsiveContainer width="100%" height={200}>
-                <ScatterChart margin={{ top: 5, right: 5, bottom: 0, left: -12 }}><CartesianGrid strokeDasharray="3 3" stroke="#1e1e26" /><XAxis type="number" dataKey="x" name="TMDB" domain={[0, 10]} tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} /><YAxis type="number" dataKey="y" name="You" domain={[0, 10]} tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} /><Tooltip contentStyle={ttStyle} itemStyle={ttItem} formatter={(v, name) => [Number(v).toFixed(1), name === "x" ? "TMDB" : "You"]} /><Scatter data={scatterData} fill="rgba(139,92,246,0.5)" stroke="#8b5cf6" strokeWidth={1} r={3} /></ScatterChart>
-              </ResponsiveContainer>
-            </MobileChartBox>
-            <MobileChartBox title="Titles by Decade">
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={decadeData} margin={{ top: 5, right: 5, bottom: 0, left: -18 }}><CartesianGrid strokeDasharray="3 3" stroke="#1e1e26" /><XAxis dataKey="decade" tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} tickLine={false} /><YAxis allowDecimals={false} tick={{ fill: "#5c5954", fontSize: 10 }} axisLine={false} tickLine={false} /><Tooltip contentStyle={ttStyle} itemStyle={ttItem} /><Bar dataKey="count" fill="#8b5cf6" radius={[4, 4, 0, 0]} maxBarSize={28} /></BarChart>
-              </ResponsiveContainer>
-            </MobileChartBox>
-          </div>
-        )}
-        {flow === "top-tens" && (
-          <div className="space-y-4 px-1">
-            <MobileTopRated title="Top 10 Movies" items={topMovies} />
-            <MobileTopRated title="Top 10 TV Shows" items={topTv} />
-          </div>
-        )}
+      <div className="lg:hidden flex flex-col flex-1 min-h-0">
+        <PhoneStats entries={entries} view={flow === "top-tens" ? "top-tens" : "visualise"} filter={mediaFilter}
+          onView={navigate} onFilter={setMediaFilter} onGenre={setGenreModal} />
       </div>
       )}
 
@@ -491,70 +425,35 @@ function StatsCategorySelect({ onSelect }: { onSelect: (v: string) => void }) {
   );
 }
 
-/* ── Mobile helpers ── */
-function MobileStatCard({ label, value, sub }: { label: string; value: string; sub: string }) {
-  return (
-    <div className="p-3 rounded-xl border border-border-glow bg-bg-card/50 relative overflow-hidden">
-      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-teal-400 via-vr-violet to-teal-400 opacity-40" />
-      <p className="font-display text-[8px] uppercase tracking-[2px] text-[#5c5954] mb-1">{label}</p>
-      <p className="font-display text-xl font-bold bg-gradient-to-r from-teal-400 to-vr-violet bg-clip-text text-transparent">{value}</p>
-      {sub && <p className="font-mono-stats text-[10px] text-[#5c5954] mt-0.5">{sub}</p>}
-    </div>
-  );
-}
-function MobileChartBox({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="p-4 rounded-xl border border-border-glow bg-bg-card/50"><p className="font-display text-[10px] uppercase tracking-wider text-[#9a968e] mb-2">{title}</p>{children}</div>;
-}
-function MobileTopRated({ title, items }: { title: string; items: Entry[] }) {
-  const GOLD = "255,184,0";
-  return (
-    <div>
-      <p className="font-display text-xs uppercase tracking-wider mb-2" style={{ color: `rgb(${GOLD})` }}>{title}</p>
-      <div className="grid grid-cols-5 gap-1.5">
-        {items.map((e, i) => (
-          <div key={e.id} className="relative">
-            <div className="aspect-[2/3] rounded-md overflow-hidden bg-bg-deep" style={{ border: `1px solid rgba(${GOLD},0.15)` }}>
-              {e.poster ? <img src={posterUrl(e.poster, "small")} alt={e.title} className="w-full h-full object-cover" loading="lazy" /> : <div className="w-full h-full flex items-center justify-center text-lg text-[#5c5954]">{e.media_type === "movie" ? "F" : "TV"}</div>}
-            </div>
-            <span className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full flex items-center justify-center text-[7px] font-bold ${i < 3 ? "text-black" : "text-[#9a968e] bg-[#1e1e26]"}`} style={i < 3 ? { background: `linear-gradient(135deg, rgb(${GOLD}), #b8860b)` } : undefined}>{i + 1}</span>
-            <p className="font-display text-[7px] text-[#e8e4dc] mt-0.5 leading-tight line-clamp-1">{e.title}</p>
-            <p className="font-mono-stats text-[8px] font-bold" style={{ color: `rgb(${GOLD})` }}>{e.my_rating}/10</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /* ── Genre Modal ── */
 function GenreModal({ genre, entries, onClose }: { genre: string; entries: Entry[]; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 lg:px-40 lg:py-16">
+    <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 lg:px-40 lg:py-16">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-modal-backdrop" onClick={onClose} />
       <div className="relative w-full max-w-lg lg:max-w-2xl max-h-[70vh] lg:max-h-[60vh] rounded-xl border border-border-glow bg-bg-card animate-modal-enter overflow-hidden flex flex-col">
         <div className="h-px rounded-t-xl" style={{ background: "linear-gradient(90deg, transparent 5%, #2dd4bf 30%, #a78bfa 70%, transparent 95%)" }} />
-        <button onClick={onClose} className="absolute top-2.5 right-2.5 z-10 p-1 rounded-lg bg-bg-deep/50 text-[#5c5954] hover:text-[#e8e4dc] transition-colors text-xs">✕</button>
+        <button onClick={onClose} aria-label="Close" className="absolute top-1.5 right-1.5 lg:top-2.5 lg:right-2.5 z-10 grid place-items-center size-11 lg:size-auto lg:p-1 rounded-lg bg-bg-deep/50 text-[#b9b6c3] lg:text-[#5c5954] hover:text-[#e8e4dc] transition-colors text-base lg:text-xs">✕</button>
         <div className="p-3 border-b border-border-glow/20 shrink-0">
-          <h3 className="font-display text-sm uppercase tracking-wider text-teal-400" style={{ textShadow: "0 0 8px rgba(45,212,191,0.4)" }}>{genre}</h3>
-          <p className="font-mono-stats text-[10px] text-[#5c5954]">{entries.length} titles</p>
+          <h3 className="font-display text-base lg:text-sm uppercase tracking-wider text-teal-400" style={{ textShadow: "0 0 8px rgba(45,212,191,0.4)" }}>{genre}</h3>
+          <p className="font-mono-stats text-[13px] lg:text-[10px] text-[#b9b6c3] lg:text-[#5c5954]">{entries.length} titles</p>
         </div>
         <div className="flex-1 overflow-y-auto p-2 space-y-0.5 tv-grid-scroll">
           {entries.map((e) => (
             <div key={e.id} className="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-bg-deep/50 transition-colors">
-              <div className="w-8 h-12 shrink-0 rounded overflow-hidden bg-bg-deep">
+              <div className="w-10 h-[60px] lg:w-8 lg:h-12 shrink-0 rounded overflow-hidden bg-bg-deep">
                 {e.poster ? <img src={posterUrl(e.poster, "small")} alt={e.title} width={32} height={48} loading="lazy" className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-[#5c5954] text-[6px]">{e.title.slice(0, 3)}</div>}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-display text-[11px] text-[#e8e4dc] truncate">{e.title}</p>
-                <div className="flex items-center gap-1.5 text-[9px] text-[#5c5954]">
+                <p className="font-display text-sm lg:text-[11px] text-[#e8e4dc] truncate">{e.title}</p>
+                <div className="flex items-center gap-1.5 text-xs lg:text-[9px] text-[#a7a4b2] lg:text-[#5c5954]">
                   <span className="font-mono-stats">{e.year}</span><span>·</span>
                   <span className={`font-display uppercase tracking-wider ${e.media_type === "movie" ? "text-vr-blue/70" : "text-vr-violet/70"}`}>{e.media_type === "movie" ? "Film" : "TV"}</span>
                   {e.tmdb_rating && <><span>·</span><span className="font-mono-stats">TMDB {Number(e.tmdb_rating).toFixed(1)}</span></>}
                 </div>
               </div>
               <div className="shrink-0 text-right">
-                <p className="font-mono-stats text-sm font-bold bg-gradient-to-r from-teal-400 to-vr-violet bg-clip-text text-transparent">{e.my_rating}</p>
-                <p className="font-mono-stats text-[7px] text-[#5c5954]">/10</p>
+                <p className="font-mono-stats text-lg lg:text-sm font-bold bg-gradient-to-r from-teal-400 to-vr-violet bg-clip-text text-transparent">{e.my_rating}</p>
+                <p className="font-mono-stats text-xs lg:text-[7px] text-[#a7a4b2] lg:text-[#5c5954]">/10</p>
               </div>
             </div>
           ))}

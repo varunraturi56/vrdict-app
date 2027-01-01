@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MobileHome } from "@/components/library/mobile-home";
 import type { Entry, WatchlistItem } from "@/lib/types";
@@ -17,7 +17,7 @@ describe("phone homepage", () => {
 
   it("leads to every part of the app, with real counts", () => {
     render(<MobileHome entries={[...films(40), film(41, { recommended: true, media_type: "tv" })]} />);
-    expect(screen.getByText("titles").parentElement).toHaveTextContent("41 titles");
+    expect(screen.queryByText("titles")).toBeNull();
     expect(screen.getByRole("link", { name: /Library/ })).toHaveAttribute("href", "/?view=library");
     expect(screen.getByRole("link", { name: /Library/ })).toHaveTextContent("40 movies, 1 TV");
     expect(screen.getByRole("link", { name: /Favourites/ })).toHaveTextContent("1");
@@ -49,6 +49,17 @@ describe("phone homepage", () => {
     const before = postersIn(screen.getByTestId("poster-wall"));
     rerender(<MobileHome entries={entries} />);
     expect(postersIn(screen.getByTestId("poster-wall"))).toEqual(before);
+  });
+
+  it("tilts the wall towards a finger and levels it again afterwards", () => {
+    render(<MobileHome entries={films(60)} />);
+    const wall = screen.getByTestId("poster-wall");
+    const hero = wall.closest("header")!;
+    vi.spyOn(hero, "getBoundingClientRect").mockReturnValue({ left: 0, top: 0, width: 400, height: 400 } as DOMRect);
+    fireEvent.pointerMove(hero, { clientX: 400, clientY: 200 });
+    expect(wall.style.getPropertyValue("--turn")).toBe("4deg");
+    fireEvent.pointerLeave(hero);
+    expect(wall.style.getPropertyValue("--turn")).toBe("0deg");
   });
 
   it("still works for an empty library", () => {

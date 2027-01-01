@@ -3,6 +3,7 @@
   "short_name": "VRdict",
   "start_url": "/",
   "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
   "background_color": "#080811",
   "theme_color": "#080811",
   "orientation": "portrait",

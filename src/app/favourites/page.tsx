@@ -456,7 +456,7 @@ function FavouritesContent() {
 
         {/* Mobile grid */}
         {filteredEntries.length > 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pb-20">
+          <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto pb-20">
             <MobilePosterGrid items={filteredEntries} onSelect={setSelectedEntry} starred={() => true} />
           </div>
         ) : (

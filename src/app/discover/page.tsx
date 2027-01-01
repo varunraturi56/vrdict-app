@@ -28,6 +28,7 @@ import { TvCategorySelect } from "@/components/ui/tv-category-select";
 import { AddModal } from "@/components/add-modal";
 import { PAGE_GLOWS } from "@/lib/ambient-colors";
 import { useHeroRotation } from "@/hooks/use-hero-rotation";
+import { DepthGrid, DepthPoster } from "@/components/ui/depth-grid";
 import { MobileHero } from "@/components/ui/mobile-hero";
 import { useMediaQuery } from "@/hooks/use-media-query";
 
@@ -1115,20 +1116,21 @@ function DiscoverContent() {
 
         {/* Mobile grid — scrollable */}
         {results.length > 0 ? (
-          <div className="flex-1 min-h-0 overflow-y-auto pb-20">
-            <div className="poster-grid grid grid-cols-3 sm:grid-cols-4 gap-0.5">
+          <div className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto pb-20">
+            <DepthGrid items={results}>
               {results.map((r, i) => {
                 const inLibrary = isInLibrary(r);
                 const inWatchlist = isInWatchlist(r);
                 return (
                   <div
                     key={`${r.media_type}-${r.id}`}
-                    className={`poster-card group relative overflow-hidden bg-bg-deep cursor-pointer animate-slide-in ${
+                    className={`cursor-pointer animate-slide-in ${
                       inLibrary ? "opacity-40" : ""
                     }`}
-                    style={{ animationDelay: `${Math.min(i * 30, 400)}ms`, border: "1px solid rgba(255,255,255,0.05)" }}
+                    style={{ animationDelay: `${Math.min(i * 30, 400)}ms` }}
                     onClick={() => { if (!inLibrary) setSelectedResult(r); }}
                   >
+                    <DepthPoster>
                     <div className="aspect-[2/3] relative">
                       <Image
                         src={posterUrl(r.poster_path, "medium")}
@@ -1149,7 +1151,7 @@ function DiscoverContent() {
                     )}
 
                     {/* Mobile: always-visible bottom bar */}
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent pt-4 pb-1 px-1">
+                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent rounded-b-[6px] pt-4 pb-1 px-1">
                       <div className="flex gap-0.5">
                         {!inLibrary ? (
                           <button
@@ -1175,10 +1177,11 @@ function DiscoverContent() {
                         )}
                       </div>
                     </div>
+                    </DepthPoster>
                   </div>
                 );
               })}
-            </div>
+            </DepthGrid>
             {/* Infinite scroll sentinel */}
             <div ref={sentinelRef} className="h-1" />
             {loading && (

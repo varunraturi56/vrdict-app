@@ -1,0 +1,21 @@
+/* Vertical drags scroll. Sideways ones stay with the poster, which follows the finger. */
+.grid { position: relative; touch-action: pan-y pinch-zoom; user-select: none; -webkit-touch-callout: none; }
+.grid > * { position: relative; }
+.grid > [data-held] { z-index: 3; }
+
+.poster { position: relative; border-radius: 6px; }
+.poster::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: var(--shade, 0); pointer-events: none; }
+
+/* Laid over the pressed poster only. The shine slides with the finger. */
+.gloss { position: absolute; inset: 0; z-index: 1; overflow: hidden; border-radius: inherit; opacity: 0; pointer-events: none; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25); }
+.gloss::before {
+  content: "";
+  position: absolute;
+  inset: -50%;
+  opacity: var(--shine);
+  transform: translate(var(--x), var(--y));
+  background:
+    radial-gradient(circle, rgb(255 255 255 / 0.65), rgb(255 255 255 / 0.18) 13%, transparent 30%),
+    linear-gradient(115deg, transparent 34%, rgb(34 211 238 / 0.34) 44%, rgb(244 114 182 / 0.34) 51%, rgb(251 191 36 / 0.3) 58%, transparent 68%);
+}
+.grid > [data-held] > .poster { box-shadow: 0 16px 34px rgb(0 0 0 / 0.75); }

@@ -1,0 +1,26 @@
+/* Cancels the page's own padding so the colour washes reach the screen edges. */
+.screen {
+  --ink: #e8e4dc;
+  --soft: #b9b6c3;
+  --dim: #a7a4b2;
+  --raise: #15151f;
+  --pad: 20px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  margin: -4px -16px 0;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  overflow: hidden auto;
+  font-family: var(--font-rajdhani), sans-serif;
+  color: var(--ink);
+}
+.top { position: relative; z-index: 3; padding: 12px var(--pad) 0; }
+.switch, .filter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.switch { padding: 4px; border-radius: 14px; background: rgb(21 21 31 / 0.88); }
+.switch button, .filter button { min-height: 44px; border-radius: 10px; font-size: 16px; font-weight: 600; color: var(--soft); }
+.switch .teal[aria-pressed="true"] { background: #2dd4bf; color: #08080a; }
+.switch .gold[aria-pressed="true"] { background: #fbbf24; color: #08080a; }
+.filter { margin-top: 10px; }
+.filter button { border: 1px solid rgb(255 255 255 / 0.1); font-size: 15px; }
+.filter button[aria-pressed="true"] { background: rgb(255 255 255 / 0.12); border-color: transparent; color: #fff; }
+.screen button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
